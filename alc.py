@@ -70,15 +70,19 @@ def multMatVec(A,x):
     return np.array(res)
 
 def multMat(A,B):
-    m = len(A)
-    n = len(B[0])
-    if n != m:
+    m = len(A)      
+    p = len(A[0])      
+    r = len(B)        
+    n = len(B[0])       
+    if p != r:
         return None
-    C = np.zeros((m,n))
+    C = np.zeros((m, n))
     for i in range(m):
         for j in range(n):
-            for k in range(len(B)):
-                C[i,j] += A[i][k]*B[k][j]
+            suma = 0.0
+            for k in range(p):
+                suma += A[i][k] * B[k][j]
+            C[i, j] = suma
     return C
 
 def outerProduct(v,u):
@@ -567,6 +571,68 @@ def multiplica_rala_vector(A,v):
             w[i] += value * v[j]
     return w
 
+def svd_reducida(A, k="max", tol=1e-15):
+    m = len(A)
+    n = len(A[0])
+    if m == 0 or n == 0:
+        return np.zeros((m, 0)), np.array([]), np.zeros((n, 0))
+
+    AT = traspuesta(A)
+
+    if m >= n:
+        M = multMat(AT, A)    
+    else:
+        M = multMat(A, AT)     
+
+    diag = diagRH(M, tol)
+    if diag is None:
+        return None, None, None
+    S, D = diag
+
+    vals = []
+    vecs = []
+    for i in range(len(D)):
+        if D[i][i] > tol:
+            sigma = D[i][i]**0.5
+            vals.append(sigma)
+            vecs.append([S[j][i] for j in range(len(S))])
+
+
+    pares = sorted(zip(vals, vecs), key=lambda x: -x[0]) # ni idea, aca me ayude
+    vals = [p[0] for p in pares]
+    vecs = [p[1] for p in pares]
+
+
+    if k != "max":
+        vals = vals[:k]
+        vecs = vecs[:k]
+        
+    Sigma = np.array(vals)
+    r = len(Sigma)
+    if r == 0:
+        return np.zeros((m, 0)), np.array([]), np.zeros((n, 0))
+
+    if m >= n:
+
+        V = np.zeros((n, r))
+        for j in range(r):
+            for i in range(n):
+                V[i][j] = vecs[j][i]
+
+        B = multMat(A, V)
+        Q, _ = QR_con_HH(B, tol)
+        U = Q[:, :r]
+    else:
+
+        U = np.zeros((m, r))
+        for j in range(r):
+            for i in range(m):
+                U[i][j] = vecs[j][i]
+        B = multMat(AT, U)
+        Q, _ = QR_con_HH(B, tol)
+        V = Q[:, :r]
+
+    return U, Sigma, V
 # dejo los tests solo por si queres chequear
 
 
@@ -1077,4 +1143,46 @@ A_rala = crea_rala(listado,5,5)
 v = np.random.random(5)
 assert np.allclose(multiplica_rala_vector(A_rala,v), A @ v)
 
+# Matrices al azar
+def genera_matriz_para_test(m,n=2,tam_nucleo=0):
+    if tam_nucleo == 0:
+        A = np.random.random((m,n))
+    else:
+        A = np.random.random((m,tam_nucleo))
+        A = np.hstack([A,A])
+    return(A)
 
+def test_svd_reducida_mn(A,tol=1e-15):
+    m,n = A.shape
+    hU,hS,hV = svd_reducida(A,tol=tol)
+    nU,nS,nVT = np.linalg.svd(A)
+    r = len(hS)+1
+    assert np.all(np.abs(np.abs(np.diag(hU.T @ nU))-1)<10**r*tol), 'Revisar calculo de hat U en ' + str((m,n))
+    assert np.all(np.abs(np.abs(np.diag(nVT @ hV))-1)<10**r*tol), 'Revisar calculo de hat V en ' + str((m,n))
+    assert len(hS) == len(nS[np.abs(nS)>tol]), 'Hay cantidades distintas de valores singulares en ' + str((m,n))
+    assert np.all(np.abs(hS-nS[np.abs(nS)>tol])<10**r*tol), 'Hay diferencias en los valores singulares en ' + str((m,n))
+
+for m in [2,5,10,20]:
+    for n in [2,5,10,20]:
+        for _ in range(10):
+            A = genera_matriz_para_test(m,n)
+            test_svd_reducida_mn(A)
+
+
+# Matrices con nucleo
+
+m = 12
+for tam_nucleo in [2,4,6]:
+    for _ in range(10):
+        A = genera_matriz_para_test(m,tam_nucleo=tam_nucleo)
+        test_svd_reducida_mn(A)
+
+# Tamaños de las reducidas
+A = np.random.random((8,6))
+for k in [1,3,5]:
+    hU,hS,hV = svd_reducida(A,k=k)
+    assert hU.shape[0] == A.shape[0], 'Dimensiones de hU incorrectas (caso a)'
+    assert hV.shape[0] == A.shape[1], 'Dimensiones de hV incorrectas(caso a)'
+    assert hU.shape[1] == k, 'Dimensiones de hU incorrectas (caso a)'
+    assert hV.shape[1] == k, 'Dimensiones de hV incorrectas(caso a)'
+    assert len(hS) == k, 'Tamaño de hS incorrecto'
