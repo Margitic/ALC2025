@@ -434,72 +434,43 @@ def metpot2k(A,tol=1e-15,K=1000):
   autovalor = dotProduct(vt,Av)
   return v, autovalor, k
 
-def diagRH(A, tol=1e-15, K=1000):
-    """
-    Diagonalización de matrices simétricas usando reflectores de Householder
-    Implementación recursiva basada en el algoritmo del laboratorio 06
-    """
-    # Verificar que la matriz es simétrica
-    n = A.shape[0]
-    for i in range(n):
-        for j in range(i + 1, n):
-            if abs(A[i,j] - A[j,i]) > 1e-10:
-                return None
-    
-    # Caso base: matriz 1x1
-    if n == 1:
-        return np.eye(1), A
-    
-    # Paso 1: Encontrar el autovector dominante usando metpot2k
-    v1, lambda1, _ = metpot2k(A, tol, K)
-    
-    # Paso 2: Construir el reflector de Householder
-    e1 = np.zeros(n)
-    e1[0] = 1.0
-    
-    # Calcular el vector para el reflector (versión estable)
-    u = v1.copy()
-    if u[0] >= 0:
-        u = u + np.linalg.norm(u) * e1
-    else:
-        u = u - np.linalg.norm(u) * e1
-    
-    u_norm = np.linalg.norm(u)
-    
-    if u_norm < 1e-12:
-        H = np.eye(n)
-    else:
-        u = u / u_norm
-        # Construir H = I - 2*u*u^T
-        H = np.eye(n) - 2 * np.outer(u, u)
-    
-    # Paso 3: Aplicar transformación de similitud B = H * A * H^T
-    H_T = H.T
-    B = H @ A @ H_T
-    
-    # Extraer la submatriz A_red (eliminando primera fila y columna)
-    A_red = B[1:, 1:]
-    
-    # Paso 4: Llamada recursiva para diagonalizar A_red
-    S_red, D_red = diagRH(A_red, tol, K)
-    
-    # Paso 5: Construir las matrices completas
-    # Matriz de autovectores completa
-    S_completa = np.eye(n)
-    S_completa[1:, 1:] = S_red
-    
-    # Aplicar la transformación de Householder acumulada
-    S_final = H_T @ S_completa
-    
-    # Matriz diagonal completa
-    D_completa = np.zeros((n, n))
-    D_completa[0, 0] = lambda1  # Primer autovalor
-    
-    # Insertar autovalores de la submatriz reducida
-    for i in range(n-1):
-        D_completa[i+1, i+1] = D_red[i, i]
-    
-    return S_final, D_completa
+def diagRH (A, tol=1e-15,K=1000) :
+  n = A.shape[0]
+
+  if not(esSimetrica(A,tol)):
+    return None
+
+  v1, lambda1, k = metpot2k(A, tol, K)
+  e1 = identidad(len(v1))[:,0]
+
+  if norma(e1-v1, 2) > tol:
+    Hv1 = identidad(n) - (2*outerProduct(e1-v1, e1 -v1))/ norma(e1-v1, 2) ** 2
+  else:
+    Hv1 = identidad(n)                        # no se necesita reflexión al parecer ¿?
+
+  if n == 2:                                  # caso base
+
+      S = Hv1
+      D = multMat(Hv1, multMat(A, Hv1))       # pues H es simetrica al ser HH =>  H = H^t
+
+  else:
+
+      B = multMat(Hv1, multMat(A, Hv1))
+      C = B[1:n, 1:n]
+      S_tilde, D_tilde = diagRH(C, tol, K)
+
+      D = np.zeros((n, n))
+      D[0, 0] = lambda1
+      D[1:, 1:] = D_tilde
+
+      aux = identidad(n)
+      aux[1:, 1:] = S_tilde
+      S = multMat(Hv1, aux)
+
+
+  return S, D
+
+
 
 " labo 7"
 
