@@ -3,6 +3,20 @@ import numpy as np
 
 "Funciones auxiliares"
 
+def esVacia (A):
+    m = A.shape[0]
+    n = A.shape[1]
+    if m == 0 or n == 0:
+        return True
+    else:
+        return False
+
+def vecVacio (v):
+    if len(v) == 0:
+        return True
+    else:
+        return False
+
 def auxNuevaMatriz(r, c):
     return np.array([[0 for _ in range(c)] for _ in range(r)], dtype=np.float64)
 
@@ -120,6 +134,8 @@ def error_relativo(x,y):
     return error(x,y)/abs(x)
 
 def errores(A,B):
+    if esVacia(A) or esVacia(B):
+        return False
     for i in range(len(A)):
         for j in range(len(A[i])):
             if error(A[i][j],B[i][j]) > e:
@@ -139,6 +155,8 @@ def rota ( theta ):
 
 def escala(s):
     n = len(s)
+    if n == 0: #Si el vec es vacio
+        return np.array([[]])
     A = auxNuevaMatriz(n, n)
     for i in range(n):
         A[i][i] = s[i]
@@ -173,6 +191,8 @@ def trans_afin(v,theta,s,b):
 "  labo 3  "
 
 def norma(x,p):
+    if vecVacio(x):
+        return 0 #No se que devolver cuando es vacio :)
     res = 0
     if p == 'inf':
         return max(modulo(x))
@@ -182,6 +202,8 @@ def norma(x,p):
     return res**(1/p)
 
 def normaliza(X,p):
+    if vecVacio(X):
+        return []
     res = []
     for i in range(len(X)):
         res.append(X[i]/norma(X[i],p))
@@ -189,6 +211,8 @@ def normaliza(X,p):
 
 
 def normaMatMC(A, q, p, Np):
+    if esVacia(A):
+        return 0, None
     maxNorma = 0
     maxVector = None
         
@@ -206,6 +230,8 @@ def normaMatMC(A, q, p, Np):
 
     
 def normaExacta(A, p=[1,'inf']):
+    if esVacia(A):
+        return 0
     if p == 1:
         return max(sumaColumnaAbs(A))
     elif p == 'inf':
@@ -213,6 +239,8 @@ def normaExacta(A, p=[1,'inf']):
         
     
 def condMC(A,p, Np):
+    if esVacia(A):
+        return 0
     normaA = normaMatMC(A, p, p, Np)
     normaInversa = normaMatMC(inversa(A), p, p, Np)
     return normaA[0]*normaInversa[0] 
@@ -229,7 +257,7 @@ def calculaLU(A):
     n = len(A[0])
     Ac = A.copy().astype('float64')
 
-    if m != n:
+    if m != n or esVacia(A):
         return None, None, cantOP
     for c in range(m-1):
         pivot = Ac[c,c]
@@ -264,6 +292,8 @@ def calculaLU(A):
     return L, U, cantOP
 
 def res_tri(L, b, inferior=True):
+    if vecVacio(b) or esVacia(L):
+        return None
     n = len(b)
     x = np.zeros(n)
     
@@ -301,7 +331,7 @@ def inversa(A):
     return Ai
 
 def calculaLDV(A):
-    L, U, opLU = calculaLU(A)
+    L, U, opLU = calculaLU(A) #ACA SE INCLUYE SI A ES VACIO
     if L is None:
         return None, None, None, opLU
         
@@ -320,6 +350,9 @@ def calculaLDV(A):
     return L, D, V, opLU
 
 def esSDP(A, atol=1e-10):
+
+    if esVacia(A):
+        return False
     n = A.shape[0]
     for i in range(n):
         for j in range(n):
@@ -344,7 +377,7 @@ def esSDP(A, atol=1e-10):
 def QR_con_GS(A,tol=1e-12,retorna_nops=False):
     m = len(A)
     n = len(A[0])
-    if m != n:
+    if m != n or esVacia(A):
         return None
     Q = np.zeros((n,n))
     R = np.zeros((n,n))
@@ -377,7 +410,7 @@ def QR_con_HH(A,tol=1e-12):
     """
     m, n = A.shape
 
-    if m < n:
+    if m < n or esVacia(A):
       return None
 
     R = A.copy().astype('float64')
@@ -417,58 +450,61 @@ def calculaQR(A, metodo='RH', tol=1e-12):
 
 " labo 6 "
 def metpot2k(A,tol=1e-15,K=1000):
-  n = len(A)
-  v = np.random.randn(n)
-  v = v / norma(v,2)
-  vt = multMatVec(A,v)
-  vt = vt / norma(vt,2)
-  e = dotProduct(v,vt)
-  k = 0
-  while abs(e-1) > tol and k < K:
-     v = vt.copy()
-     vt = multMatVec(A,v)
-     vt = vt / norma(vt,2)
-     e = dotProduct(v,vt)
-     k += 1
-  Av = multMatVec(A,vt)
-  autovalor = dotProduct(vt,Av)
-  return v, autovalor, k
+    if esVacia(A):
+        return None
+    n = len(A)
+    v = np.random.randn(n)
+    v = v / norma(v,2)
+    vt = multMatVec(A,v)
+    vt = vt / norma(vt,2)
+    e = dotProduct(v,vt)
+    k = 0
+    while abs(e-1) > tol and k < K:
+        v = vt.copy()
+        vt = multMatVec(A,v)
+        vt = vt / norma(vt,2)
+        e = dotProduct(v,vt)
+        k += 1
+    Av = multMatVec(A,vt)
+    autovalor = dotProduct(vt,Av)
+    return v, autovalor, k
 
 def diagRH (A, tol=1e-15,K=1000) :
-  n = A.shape[0]
+    if esVacia(A):
+        return None, None
+    n = A.shape[0]
 
-  if not(esSimetrica(A,tol)):
-    return None
+    if not(esSimetrica(A,tol)):
+        return None
 
-  v1, lambda1, k = metpot2k(A, tol, K)
-  e1 = identidad(len(v1))[:,0]
+    v1, lambda1, k = metpot2k(A, tol, K)
+    e1 = identidad(len(v1))[:,0]
 
-  if norma(e1-v1, 2) > tol:
-    Hv1 = identidad(n) - (2*outerProduct(e1-v1, e1 -v1))/ norma(e1-v1, 2) ** 2
-  else:
-    Hv1 = identidad(n)                        # no se necesita reflexión al parecer ¿?
+    if norma(e1-v1, 2) > tol:
+        Hv1 = identidad(n) - (2*outerProduct(e1-v1, e1 -v1))/ norma(e1-v1, 2) ** 2
+    else:
+        Hv1 = identidad(n)                        # no se necesita reflexión al parecer ¿?
 
-  if n == 2:                                  # caso base
+    if n == 2:                                  # caso base
+        S = Hv1
+        D = multMat(Hv1, multMat(A, Hv1))       # pues H es simetrica al ser HH =>  H = H^t
 
-      S = Hv1
-      D = multMat(Hv1, multMat(A, Hv1))       # pues H es simetrica al ser HH =>  H = H^t
+    else:
 
-  else:
+        B = multMat(Hv1, multMat(A, Hv1))
+        C = B[1:n, 1:n]
+        S_tilde, D_tilde = diagRH(C, tol, K)
 
-      B = multMat(Hv1, multMat(A, Hv1))
-      C = B[1:n, 1:n]
-      S_tilde, D_tilde = diagRH(C, tol, K)
+        D = np.zeros((n, n))
+        D[0, 0] = lambda1
+        D[1:, 1:] = D_tilde
 
-      D = np.zeros((n, n))
-      D[0, 0] = lambda1
-      D[1:, 1:] = D_tilde
-
-      aux = identidad(n)
-      aux[1:, 1:] = S_tilde
-      S = multMat(Hv1, aux)
+        aux = identidad(n)
+        aux[1:, 1:] = S_tilde
+        S = multMat(Hv1, aux)
 
 
-  return S, D
+    return S, D
 
 
 
@@ -494,28 +530,30 @@ def transiciones_al_azar_uniformes(n,thres):
     return A
 
 def nucleo(A,tol=1e-15):
-  T = traspuesta(A)
-  ATA = multMat(T,A)
-  avecs, avals = diagRH(ATA)
+    if esVacia(A):
+        return None
+    T = traspuesta(A)
+    ATA = multMat(T,A)
+    avecs, avals = diagRH(ATA)
 
-  indice_nucleo = []                 # busco en que indice estan los avec con aval de modulo < tol
-  for i in range(avals.shape[0]):
-    lambda_i = avals[i,i]
-    if np.abs(lambda_i) < tol:
-      indice_nucleo.append(i)
+    indice_nucleo = []                 # busco en que indice estan los avec con aval de modulo < tol
+    for i in range(avals.shape[0]):
+        lambda_i = avals[i,i]
+        if np.abs(lambda_i) < tol:
+            indice_nucleo.append(i)
 
-  n = A.shape[1]
-  k = len(indice_nucleo)
+    n = A.shape[1]
+    k = len(indice_nucleo)
 
-  if k == 0:
-    Nucleo = np.zeros((0,n))   # o vacío idk
-  else:
-    Nucleo = np.zeros((n,k))
+    if k == 0:
+        Nucleo = np.zeros((0,n))   # o vacío idk
+    else:
+        Nucleo = np.zeros((n,k))
 
-  for i, indice_Avec in enumerate(indice_nucleo):  #cada columna de nucleo es el avec que le corresponde a cada índice
+    for i, indice_Avec in enumerate(indice_nucleo):  #cada columna de nucleo es el avec que le corresponde a cada índice
         Nucleo[:, i] = avecs[:, indice_Avec]
 
-  return Nucleo
+    return Nucleo
 
 def crea_rala(listado,m_filas,n_columnas,tol=1e-15):
     rala = {}
@@ -535,17 +573,19 @@ def crea_rala(listado,m_filas,n_columnas,tol=1e-15):
 def multiplica_rala_vector(A,v):
     diccionario, (m, n) = A
     w = np.zeros(m)
-    if n != len(v):
+    if n != len(v) or esVacia(A):
        return None
 
     for (i, j), value in diccionario.items():
             w[i] += value * v[j]
     return w
 
+" labo 8"
+
 def svd_reducida(A, k="max", tol=1e-15):
     m = len(A)
     n = len(A[0])
-    if m == 0 or n == 0:
+    if esVacia(A):
         return np.zeros((m, 0)), np.array([]), np.zeros((n, 0))
 
     AT = traspuesta(A)
@@ -1157,3 +1197,4 @@ for k in [1,3,5]:
     assert hU.shape[1] == k, 'Dimensiones de hU incorrectas (caso a)'
     assert hV.shape[1] == k, 'Dimensiones de hV incorrectas(caso a)'
     assert len(hS) == k, 'Tamaño de hS incorrecto'
+
