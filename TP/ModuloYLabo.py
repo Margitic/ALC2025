@@ -756,7 +756,7 @@ def res_tri_matricial(A,B, inferior= True):
     
 
 def pinvEcuacionesNormales(X,Y):
-    if esVacia(X) or vecVacio(Y):
+    if esVacia(X) or esVacia(Y):
         return None
     n, p = X.shape
     m = Y.shape[0]
@@ -797,7 +797,7 @@ def pinvEcuacionesNormales(X,Y):
 #o sea no debe ser asi porque es muy pavo sino, pero bue
 #calculamos la pseudo inversa con la descomposicion de vs
 def pinvSVD(X, Y):
-    if esVacia(X) or vecVacio(Y):
+    if esVacia(X) or esVacia(Y):
         return None
     
     U, S, V = svd_reducida(X, k="max", tol=1e-15)
@@ -816,7 +816,7 @@ def pinvSVD(X, Y):
     return W
 
 def pinvHouseHolder (X, Y):
-    if esVacia(X) or vecVacio(Y):
+    if esVacia(X) or esVacia(Y):
         return None
     
     #QR de Xt
@@ -834,7 +834,7 @@ def pinvHouseHolder (X, Y):
     return W
 
 def pinvGramSchmidt (X, Y):
-    if esVacia(X) or vecVacio(Y):
+    if esVacia(X) or esVacia(Y):
         return None
     
     #QR de Xt
