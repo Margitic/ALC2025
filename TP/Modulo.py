@@ -3,7 +3,28 @@ import numpy as np
 
 "Funciones auxiliares"
 
-def esVacia (A):
+def fila(A, r):  # borrar 
+    _, c = A.shape
+    v = np.array([0 for _ in range(c)])
+    for i in range(c):
+        v[i] = A[r][i]
+    return v
+
+def columna(A, c): # borrar
+    r, _ = A.shape
+    v = np.array([0 for _ in range(r)])
+    for i in range(r):
+        v[i] = A[i][c]
+    return v
+
+def esVacia (A): ###creo que se puede romper igual por lo de shape, chequear.
+    """
+    Parámetros:
+    A: matriz de n x m
+
+    Retorna: True si es matriz vacía, sino False.
+    """
+    #chequeamos si alguna dimensión es cero
     m = A.shape[0]
     n = A.shape[1]
     if m == 0 or n == 0:
@@ -12,51 +33,70 @@ def esVacia (A):
         return False
 
 def vecVacio (v):
+    """
+    Parámetros:
+    v: vector 
+
+    Retorna: True si es un vector vacío
+    """
+    #chequeamos si la longitud es cero
     if len(v) == 0:
         return True
     else:
         return False
 
-def auxNuevaMatriz(r, c):
-    return np.array([[0 for _ in range(c)] for _ in range(r)], dtype=np.float64)
-
 def identidad(n):
+    """
+    Parámetros:
+    n: número entero no negativo
+
+    Retorna: matriz identidad de nxn
+    """
     I = np.zeros((n,n))
     for i in range(n):
         I[i,i] = 1
 
     return I
 
-def fila(A, r):
-    _, c = A.shape
-    v = np.array([0 for _ in range(c)])
-    for i in range(c):
-        v[i] = A[r][i]
-    return v
-
-def columna(A, c):
-    r, _ = A.shape
-    v = np.array([0 for _ in range(r)])
-    for i in range(r):
-        v[i] = A[i][c]
-    return v
-
 def dotProduct(a, b):
+    """
+    Parámetros:
+    a: vector de R^n
+    b: vector de R^n
+
+    Retorna: el producto punto entre a y b
+    """
     suma = 0
+    # multiplicamos las componentes correspondientes de los vectores  y sumamos los resultados
     for i in range(len(a)):
         suma += a[i] * b[i]
     return suma
 
-def modulo(x):         
+def modulo(x):
+    """
+    Parámetro:
+    x: vector
+
+    Retorna: una lista de |xi| de las componentes de x
+    """         
     xm = []
     for i in range(len(x)):
         xm.append(abs(x[i]))
     return xm
 
 def traspuesta(A):
+  """
+  Parámetros:
+  A: matriz de n x m
+
+  Retorna: matriz traspuesta de A
+  """
   n, m = A.shape
+
+  #creamos matriz de mxn (con las dimensiones intercambiadas)
   res = np.zeros((m,n))
 
+  # recorremos cada elemento res[i,j] y le asignamos A[j,i]
   for i in range(m):
     for j in range(n):
       res[i,j] = A[j, i]
@@ -64,34 +104,82 @@ def traspuesta(A):
   return res
 
 def sumaFilasAbs(A):
+    """
+    Parámetros:
+    A: matriz n x m
+
+    Retorna: una lista donde cada elemento es la suma de los componentes(en módulo) de cada fila
+    """
+
+    # creamos lista vacía
     res = []
     for i in range(len(A)):
-        c = 0
+        # inicializamos la suma de la fila actual
+        suma = 0
         for elem in A[i]:
-            c += abs(elem)
-        res.append(c)
+            # sumamos el valor absoluto de cada elemento
+            suma += abs(elem)
+        # agregamos a la lista
+        res.append(suma)
     return res
     
 def sumaColumnaAbs(A):
+    """
+    Parámetros:
+    A: matriz n x m
+
+    Retorna: una lista donde cada elemento es la suma de los componentes(en módulo) de cada columna
+    """
+    # trasponemos la matriz y aplicamos sumaFilsAbs
     return sumaFilasAbs(traspuesta(A))
 
 def multMatVec(A,x):
-    res = []
-    for i in range(len(A)):
-        v = 0
-        for j in range(len(A[i])):
-            v += x[j]*A[i][j]
-        res.append(v)
-    return np.array(res)
+    """
+    Parámetros:
+    A: matriz de n x m
+    x: vector de R^m
+
+    Retorna: vector b de R^n
+    """
+
+    if esVacia(A) or vecVacio(x):  ### chequearrrrr
+        return None 
+    
+    n, m = A.shape
+    #chequeamos dimensiones
+    if m != len(x):
+        return None
+    
+    # creamos vector b
+    b = np.zeros(n)
+    
+    # para cada fila de A, calculamos el producto punto con x
+    for i in range(n):
+        b[i] = dotProduct(A[i], x)  
+    
+    return b
 
 def multMat(A,B):
+    """
+    Parámetros:
+    A: matriz n x p
+    B: matriz de p x n
+
+    Retorna: la matriz C resultante de multiplicar a A por B, None si no se puede multiplicar.
+    """
     m = len(A)      
     p = len(A[0])      
     r = len(B)        
-    n = len(B[0])       
+    n = len(B[0]) 
+
+    # chequeo dimensiones
     if p != r:
         return None
+    # creamos matriz de mxn
     C = np.zeros((m, n))
+
+    # iteramos para calcular cada elemento de C
+    # cada elemento C[i,j] es el producto punto de la fila i de A con la columna j de B
     for i in range(m):
         for j in range(n):
             suma = 0.0
@@ -101,15 +189,31 @@ def multMat(A,B):
     return C
 
 def outerProduct(v,u):
+    """
+    Parámetros:
+    v: vector de R^m
+    u: vector de R^n
+
+    Retorna: matriz A de m x n donde cada elemento A[i,j] = v[i] * u[j]
+
+    """
     m = len(v)
     n = len(u)
+    # creamos matriz A de m x n
     A = np.zeros((m,n))
+    # generamos todas las combinaciones v[i] × u[j]
     for i in range(m):
         for j in range(n):
             A[i,j]=v[i]*u[j]
     return A
 
 def signo(x):
+  """
+  Parámetro:
+  x: número
+
+  Retorna: 1 si x es positivo o -1 si es negativo
+  """
   res = 1
   if x < 0:
     res = -1
@@ -117,10 +221,22 @@ def signo(x):
   return res
 
 def esSimetrica(A, tol):
+    """
+    Parámetros:
+    A: matriz de n x n
+    tol: tolerancia para comparar elementos
+
+    Retorna: True si A es simétrica, en caso contrario False.
+    """
     n, m = A.shape
+    # chequeamos dimensiones
     if n != m:
         return False
+    
+    #calculamos la traspuesta
     T = traspuesta(A)
+
+    # verificamos que la diferencia en módulo entre cada elemento sea menor a la tolerancia
     for i in range(n):
         for j in range(m):
             if np.abs(A[i, j] - T[i, j]) > tol:
@@ -129,74 +245,156 @@ def esSimetrica(A, tol):
 
 "  labo 1  "
 
-e = (10**(-15))/2
+tol = (10**(-15))/2
 
 def error(x,y):
+    """
+    Parámetros: 
+    x: número
+    y: número
+
+    Retorna: el error de aproximar x usando y en float64.
+    """
     return abs(x -y)
 
 def error_relativo(x,y):
+    """
+    Parámetros: 
+    x: número
+    y: número
+
+    Retorna: el error relativo de aproximar x usando y en float64.
+    """
     return error(x,y)/abs(x)
 
 def errores(A,B):
+    """
+    Parámetros: 
+    A: matriz de n x m
+    B: matriz de n x m 
+
+    Retorna: True si los valores de A y B son iguales. En caso contrario, False.
+    """
     if esVacia(A) or esVacia(B):
         return False
+    
+    #chequeamos que el error entre el valor de A y B de cada posición sea menor que la tolerancia dada
+
     for i in range(len(A)):
         for j in range(len(A[i])):
-            if error(A[i][j],B[i][j]) > e:
+            if error(A[i][j],B[i][j]) > tol:
                 return False
     return True
 
 def matricesIguales(A,B):
+    """
+    Parámetros: 
+    A: matriz de n x m 
+    B: matriz de p x q
+
+    Retorna: True si ambas matrices son iguales, en caso contrario False.
+    """
+    # chequeo de dimensiones
     if len(A) != len(B) or len(A[0]) != len(B[0]):
         return False
+    # chequeo de valores
     else:
         return errores(A, B)
     
 " labo 2 "
 
 def rota ( theta ):
+    """
+    Parámetro: 
+    theta: ángulo
+
+    Retorna: matriz 2x2 que rota un vector dado en un ángulo theta
+    """
     return np.array([[np.cos(theta), np.sin(theta) * -1], [np.sin(theta), np.cos(theta)]])
 
 def escala(s):
+    """
+    Parámetro:
+    s: tira de números
+
+    Retorna: Matriz A de n x n donde n es el tamaño de s. La matriz escala la componente i de un vector
+             de R^n en un factor s[i].
+    """
     n = len(s)
-    if n == 0: #Si el vec es vacio
+    # si el vector es vacío
+    if n == 0: 
         return np.array([[]])
-    A = auxNuevaMatriz(n, n)
+    # creamos la matriz A 
+    A = np.zeros((n,n))
+    # escalamos cada elemento de la diagonal en s[i]
     for i in range(n):
         A[i][i] = s[i]
     return A
 
 def rota_y_escala(theta ,s):
+    """
+    Parámetros:
+    theta: ángulo
+    s: tira de números
+
+    Retorna: matriz de 2x2 que rota el vector en un ángulo theta y luego lo escala en un factor s
+    """
+    # multiplicamos a derecha la matriz que rota y luego la matriz que escala
     return multMat(escala(s), rota(theta))
 
 def afin(theta,s,b):
-    rs = rota_y_escala(theta, s)
-    T = auxNuevaMatriz(3,3)
+    """
+    Parámetros:
+    theta: ángulo
+    s: tira de números en R^2
+    b: vector en R^2
 
+    Retorna: una matriz 3x3 que rota el vector en un ángulo theta ,luego lo escala en un factor s
+             y lo mueve en un valor fijo b
+    """
+    #creamos rs la matriz que escala y rota, y T la matriz de la transformación afín
+    rs = rota_y_escala(theta, s)
+    T = np.zeros((3,3))
+
+    # ubicamos los valores en la matriz T
+    # en la esquina superior izquierda 2x2 la matriz rs
     T[0][0] = rs[0][0]
     T[0][1] = rs[0][1]
-    T[0][2] = b[0]
-
     T[1][0] = rs[1][0]
     T[1][1] = rs[1][1]
+    
+    #columna de traslación 
+    T[0][2] = b[0]
     T[1][2] = b[1]
     
-
+    # escala homogénea
     T[2][2] = 1
 
     return T
 
 def trans_afin(v,theta,s,b):
+    """
+    Parámetros:
+    v: vector en R^2
+    theta: ángulo
+    s: tira de números en R^2
+    b: vector en R^2
+    
+    Retorna: el vector w resultante de aplicar la transformación afín a v
+    """
+    # extendemos el vector v a coordenadas homogéneas
     v_ = [v[0], v[1], float(1)]
+    # aplicamos la transformación afín a v
     v_ = multMatVec(afin(theta, s, b), v_)
-
+    
+    #devolvemos las primeras dos coordenadas (las cartesianas)
     return [v_[0], v_[1]]
 
 "  labo 3  "
 
 def norma(x,p):
     if vecVacio(x):
-        return 0 #No se que devolver cuando es vacio :)
+        return 0 ###No se que devolver cuando es vacio :)
     res = 0
     if p == 'inf':
         return max(modulo(x))
