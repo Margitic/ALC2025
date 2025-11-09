@@ -143,7 +143,41 @@ def pinvSVD(X, Y):
 
     return W
 
+def pinvHouseHolder (X, Y):
+    if esVacia(X) or vecVacio(Y):
+        return None
+    
+    #QR de Xt
+    Xt = traspuesta (X) #segun el enunciado entendi que esto era asi :)
+    Q, R = QR_con_HH (Xt)
+    
+    #CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt(sist de eqs)
+    Qt = traspuesta (Q)
+    pXt = res_tri_matricial (R, Qt, inferior = False) #False xq R triangular superior
+    pX = traspuesta (pXt)
+    
+    # CALCULO W = Y pX
+    W = multMat (Y, pX)
+    
+    return W
 
+def pinvGramSchmidt (X, Y):
+    if esVacia(X) or vecVacio(Y):
+        return None
+    
+    #QR de Xt
+    Xt = traspuesta (X) #segun el enunciado entendi que esto era asi :)
+    Q, R = QR_con_GS (Xt)
+    
+    #CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt(sist de eqs)
+    Qt = traspuesta (Q)
+    pXt = res_tri_matricial (R, Qt, inferior = False) #False xq R triangular superior
+    pX = traspuesta (pXt)
+    
+    # CALCULO W = Y pX
+    W = multMat (Y, pX)
+    
+    return W
 
 
 # medio embole por como tuvimos que definir las funciones del labo 1
