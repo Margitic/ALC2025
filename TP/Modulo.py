@@ -455,24 +455,30 @@ def condExacta(A,p):
 " labo 4 "
 
 def calculaLU(A):
+    if A is None:
+        return None, None, 0
+    
     cantOP = 0
-    m = len(A)
-    n = len(A[0])
+    m, n = A.shape
     Ac = A.copy().astype('float64')
 
     if m != n or esVacia(A):
         return None, None, cantOP
-    for c in range(m-1):
+    
+    for c in range(n - 1):
         pivot = Ac[c,c]
         if abs(pivot) < 1e-12:
             return None, None, 0
+        
         for f in range(c+1, n):
             coef = Ac[f,c]/ pivot
             Ac[f,c] = coef
             cantOP +=1
-
-            for k in range(c+1,n):
-                Ac[f,k] = Ac[f,k] -coef * Ac[c,k]
+            base = Ac[c, c+1:]
+            filaf = Ac[f, c+1:]
+            largo = len(base)
+            for k in range(largo):
+                filaf[k] -= coef * base[k]
                 cantOP +=2
 
     for i in range(n):
@@ -487,7 +493,7 @@ def calculaLU(A):
             if i > j:
                 L[i,j] = Ac[i,j]
             elif i == j:
-                L[i,j] = 1
+                L[i,j] = 1.0
                 U[i,j] = Ac[i,j]
             else:
                 U[i,j] = Ac[i,j]
@@ -502,16 +508,20 @@ def res_tri(L, b, inferior=True):
     
     if inferior:
         for i in range(n):
-            suma = 0
-            for j in range(i):
-                suma += L[i,j] * x[j]
-            x[i] = (b[i] - suma) / L[i,i]
+            fila = L[i]
+            pivote = fila[i]
+            if abs(pivote) < 1e-15:
+                return None
+            suma = sum(a * xi for a, xi in zip(fila[:i], x[:i]))
+            x[i] = (b[i] - suma) / pivote
     else: 
         for i in range(n-1, -1, -1):
-            suma = 0
-            for j in range(i+1, n):
-                suma += L[i,j] * x[j]
-            x[i] = (b[i] - suma) / L[i,i]
+            fila = L[i]
+            pivote = fila[i]
+            if abs(pivote) < 1e-15:
+                return None
+            suma = sum(a * xi for a, xi in zip(fila[i+1:], x[i+1:]))
+            x[i] = (b[i] - suma) / pivote
     
     return x
 
@@ -543,10 +553,11 @@ def calculaLDV(A):
     V = np.zeros((n, n))
     
     for i in range(n):
-        D[i,i] = U[i,i]
+        pivote = U[i,i]
+        D[i,i] = pivote
         for j in range(i, n):
-            if abs(U[i,i]) > 1e-12:
-                V[i,j] = U[i,j] / U[i,i]
+            if abs(pivote) > 1e-12:
+                V[i,j] = U[i,j] / pivote
             else:
                 V[i,j] = 0
     
@@ -556,7 +567,11 @@ def esSDP(A, atol=1e-10):
 
     if esVacia(A):
         return False
-    n = A.shape[0]
+    
+    n, m = A.shape
+    if n != m:
+        return False
+    
     for i in range(n):
         for j in range(n):
             if abs(A[i,j] - A[j,i]) > atol:
