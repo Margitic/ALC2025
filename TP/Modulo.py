@@ -66,11 +66,9 @@ def dotProduct(a, b):
 
     Retorna: el producto punto entre a y b
     """
-    suma = 0
-    # multiplicamos las componentes correspondientes de los vectores  y sumamos los resultados
-    for i in range(len(a)):
-        suma += a[i] * b[i]
-    return suma
+    # usando zip iteramos directamente en los componentes de a,b
+    # sin necesidad de indexar elementos (pitonico....)
+    return sum(ai * bi for ai, bi in zip(a, b))
 
 def modulo(x):
     """
@@ -85,23 +83,21 @@ def modulo(x):
     return xm
 
 def traspuesta(A):
-  """
-  Parámetros:
-  A: matriz de n x m
+    """
+    Parámetros:
+    A: matriz de n x m
 
-  Retorna: matriz traspuesta de A
-  """
-  n, m = A.shape
-
-  #creamos matriz de mxn (con las dimensiones intercambiadas)
-  res = np.zeros((m,n))
-
-  # recorremos cada elemento res[i,j] y le asignamos A[j,i]
-  for i in range(m):
+    Retorna: matriz traspuesta de A
+    """
+    n, m = A.shape
+    At = np.zeros((m,n))
+    #recorremos cada fila una unica vez y la colocamos como columna en At
     for j in range(n):
-      res[i,j] = A[j, i]
+        fila = A[j]   
+        for i in range(m):
+            At[i, j] = fila[i]
+    return At
 
-  return res
 
 def sumaFilasAbs(A):
     """
@@ -155,8 +151,9 @@ def multMatVec(A,x):
     
     # para cada fila de A, calculamos el producto punto con x
     for i in range(n):
-        b[i] = dotProduct(A[i], x)  
-    
+        Ai = A[i]
+        b[i] = sum(aj *xj for aj, xj in zip(Ai, x))
+    # misma logica que en dotProduct, usamos zip para aprovechar rendimiento
     return b
 
 def multMat(A,B):
@@ -178,14 +175,12 @@ def multMat(A,B):
     # creamos matriz de mxn
     C = np.zeros((m, n))
 
-    # iteramos para calcular cada elemento de C
-    # cada elemento C[i,j] es el producto punto de la fila i de A con la columna j de B
+    #recorremos las filas de A
     for i in range(m):
-        for j in range(n):
-            suma = 0.0
-            for k in range(p):
-                suma += A[i][k] * B[k][j]
-            C[i, j] = suma
+        Ai = A[i, :]
+        Ci = C[i, :]
+        for k in range(p):
+            Ci += Ai[k]*B[k, :]
     return C
 
 def outerProduct(v,u):
@@ -197,7 +192,7 @@ def outerProduct(v,u):
     Retorna: matriz A de m x n donde cada elemento A[i,j] = v[i] * u[j]
 
     """
-    m = len(v)
+    """m = len(v)
     n = len(u)
     # creamos matriz A de m x n
     A = np.zeros((m,n))
@@ -205,7 +200,14 @@ def outerProduct(v,u):
     for i in range(m):
         for j in range(n):
             A[i,j]=v[i]*u[j]
-    return A
+    return A"""
+    v = np.array(v)
+    u = np.array(u) #forzamos conversion a np array 
+    return v[:, None] * u[None, :]
+    # convertimos a v en un vector columna y a u en vector fila
+    # haciendolo de esta manera aprovechamos como numpy trata a los arrays
+    #(numpy usa C internamente por lo que esto reduce mucho tiempo de calculo)
+
 
 def signo(x):
   """
@@ -233,13 +235,12 @@ def esSimetrica(A, tol):
     if n != m:
         return False
     
-    #calculamos la traspuesta
-    T = traspuesta(A)
-
+    #verificando asi nos ahorramos revisar toda la matriz
+    #(redundante pues si A[i,j] = A[j,i] entonces A[j,i] = A[i,j])
     # verificamos que la diferencia en módulo entre cada elemento sea menor a la tolerancia
     for i in range(n):
-        for j in range(m):
-            if np.abs(A[i, j] - T[i, j]) > tol:
+        for j in range(i+1, n):
+            if np.abs(A[i, j] - A[j, i]) > tol:
                 return False
     return True
 
