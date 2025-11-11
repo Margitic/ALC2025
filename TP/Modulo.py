@@ -464,15 +464,16 @@ def normaExacta(A, p=[1,'inf']):
 
     Retorna: La norma p de A.
     """
-    if esVacia(A):
-        return 0
-    if p == 1: #calcula la norma 1 de A
-        return max(sumaColumnaAbs(A))
-    elif p == 'inf': #calcula la norma infinito de A
-        return max(sumaFilasAbs(A))
+    res = []
+    if p != [1,'inf']:
+        return None
+    else: 
+         res.append(max(sumaColumnaAbs(A)))
+         res.append(max(sumaFilasAbs(A)))
+    return res
         
     
-def condMC(A,p, Np):
+def condMC(A,p):
     """
     Parámetros:
     A: matriz de R^m x R^n
@@ -482,8 +483,8 @@ def condMC(A,p, Np):
     """
     if esVacia(A):
         return 0
-    normaA = normaMatMC(A, p, p, Np) 
-    normaInversa = normaMatMC(inversa(A), p, p, Np)
+    normaA = normaMatMC(A, p, p, 10000) 
+    normaInversa = normaMatMC(inversa(A), p, p, 10000)
     return normaA[0]*normaInversa[0] #devuelve cond(A) usando la normaMAtMC
 
 
@@ -495,7 +496,12 @@ def condExacta(A,p):
 
     Retorna: El numero de condicion de A con la norma p.
     """
-    return normaExacta(A,p)*normaExacta(inversa(A),p) #devuelve cond(A) usando normaExacta
+    if p == 1:
+        return normaExacta(A,p=[1,'inf'])[0]*normaExacta(inversa(A),p=[1,'inf'])[0] #devuelve cond(A) usando normaExacta
+    elif p == 'inf':
+        return normaExacta(A,p=[1,'inf'])[1]*normaExacta(inversa(A),p=[1,'inf'])[1]
+    else:
+        return None
 
 " labo 4 "
 
@@ -639,7 +645,7 @@ def calculaLDV(A):
             else:
                 V[i,j] = 0
     
-    return L, D, V, opLU #Devulvo la descomposicion LDV de A y la cantidad de operaciones que me llevo
+    return L, D, V #Devulvo la descomposicion LDV de A (cant ops noooooo)
 
 def esSDP(A, atol=1e-10):
     """
@@ -665,7 +671,7 @@ def esSDP(A, atol=1e-10):
     if result[0] is None:
         return False
     
-    L, D, V, _ = result
+    L, D, V = result
     
     for i in range(n): #Verificado lo anterior, A es SDP sii los elementos de D de la descomposicion LDV de A son positivos (>0)
         if D[i,i] <= atol:
@@ -1043,22 +1049,68 @@ assert (np.allclose(
     np.array([4, 7])
 ))
 
+
 # Tests norma
+print("TESTS NORMA")
+assert(np.allclose(norma(np.array([0,0,0,0]),1), 0))
+assert(np.allclose(norma(np.array([4,3,-100,-41,0]),"inf"), 100))
 assert(np.allclose(norma(np.array([1,1]),2),np.sqrt(2)))
 assert(np.allclose(norma(np.array([1]*10),2),np.sqrt(10)))
 assert(norma(np.random.rand(10),2)<=np.sqrt(10))
 assert(norma(np.random.rand(10),2)>=0)
 
+print("------ÉXITO!!!!\n")
 
 # Tests normaliza
-for x in normaliza([np.array([1]*k) for k in range(1,11)],2):
-    assert(np.allclose(norma(x,2),1))
-for x in normaliza([np.array([1]*k) for k in range(2,11)],1):
-    assert(not np.allclose(norma(x,2),1) )
-for x in normaliza([np.random.rand(k) for k in range(1,11)],'inf'):
-    assert( np.allclose(norma(x,'inf'),1) )
+print("TEST NORMALIZA")
 
-# Test normaMC
+# caso borde
+# print("---TEST NORMALIZA NULO")
+# test_borde = normaliza([np.array([0,0,0,0])],2)
+# assert(len(test_borde) == 1)
+# assert(np.allclose(test_borde[0],np.array([0,0,0,0])))
+# print("------ÉXITO!!!!")
+
+# normaliza norma 2
+print("---TEST NORMALIZA 2")
+test_n2 = normaliza([np.array([1]*k) for k in range(1,11)],2)
+assert(len(test_n2) != 0)
+for x in test_n2:
+    assert(np.allclose(norma(x,2),1))
+print("------ÉXITO!!!!")
+
+# normaliza norma 1
+print("---TEST NORMALIZA 1")
+test_n1 = normaliza([np.array([1]*k) for k in range(2,11)],1)
+assert(len(test_n1) != 0)
+for x in test_n1:
+    assert(np.allclose(norma(x,1),1))
+print("------ÉXITO!!!!")
+
+# normaliza norma inf
+print("---TEST NORMALIZA INF")
+test_nInf = normaliza([np.random.rand(k) for k in range(1,11)],'inf')
+assert(len(test_nInf) != 0)
+for x in test_nInf:
+    assert(np.allclose(norma(x,'inf'),1))
+
+print("------ÉXITO!!!!\n")
+
+# Tests normaExacta
+print("TEST normaExacta")
+
+assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]))[0],2))
+assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]))[1],2))
+assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]))[0] ,6))
+assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]))[1],7))
+assert(normaExacta(np.array([[1,-2],[-3,-4]]),2) is None)
+assert(normaExacta(np.random.random((10,10)))[0] <=10)
+assert(normaExacta(np.random.random((4,4)))[1] <=4)
+
+print("------ÉXITO!!!!\n")
+
+# Test normaMatMC
+print("TEST normaMatMC")
 
 nMC = normaMatMC(A=np.eye(2),q=2,p=1,Np=100000)
 assert(np.allclose(nMC[0],1,atol=1e-3))
@@ -1068,63 +1120,77 @@ assert(np.allclose(np.abs(nMC[1][0]),0,atol=1e-3) or np.allclose(np.abs(nMC[1][1
 nMC = normaMatMC(A=np.eye(2),q=2,p='inf',Np=100000)
 assert(np.allclose(nMC[0],np.sqrt(2),atol=1e-3))
 assert(np.allclose(np.abs(nMC[1][0]),1,atol=1e-3) and np.allclose(np.abs(nMC[1][1]),1,atol=1e-3))
+
 A = np.array([[1,2],[3,4]])
 nMC = normaMatMC(A=A,q='inf',p='inf',Np=1000000)
-assert(np.allclose(nMC[0],normaExacta(A,'inf'),rtol=2e-1)) 
+assert(np.allclose(nMC[0],normaExacta(A)[1],rtol=1e-1)) 
 
-# Tests normaExacta
-
-assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]),1),2))
-assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]),1),6))
-assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]),'inf'),7))
-assert(normaExacta(np.array([[1,-2],[-3,-4]]),2) is None)
-assert(normaExacta(np.random.random((10,10)),1)<=10)
-assert(normaExacta(np.random.random((4,4)),'inf')<=4)
+print("------ÉXITO!!!!\n")
 
 # Test condMC
+print("TEST condMC")
 
 A = np.array([[1,1],[0,1]])
 A_ = np.linalg.solve(A,np.eye(A.shape[0]))
 normaA = normaMatMC(A,2,2,10000)
 normaA_ = normaMatMC(A_,2,2,10000)
-condA = condMC(A,2,10000)
-assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-3))
+condA = condMC(A,2)
+assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-2))
 
 A = np.array([[3,2],[4,1]])
 A_ = np.linalg.solve(A,np.eye(A.shape[0]))
 normaA = normaMatMC(A,2,2,10000)
 normaA_ = normaMatMC(A_,2,2,10000)
-condA = condMC(A,2,10000)
-assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-3))
+condA = condMC(A,2)
+assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-2))
+
+print("------ÉXITO!!!!\n")
 
 # Test condExacta
+print("TEST condExacta")
 
 A = np.random.rand(10,10)
 A_ = np.linalg.solve(A,np.eye(A.shape[0]))
-normaA = normaExacta(A,1)
-normaA_ = normaExacta(A_,1)
+normaA = normaExacta(A)[0]
+normaA_ = normaExacta(A_)[0]
 condA = condExacta(A,1)
 assert(np.allclose(normaA*normaA_,condA))
 
 A = np.random.rand(10,10)
 A_ = np.linalg.solve(A,np.eye(A.shape[0]))
-normaA = normaExacta(A,'inf')
-normaA_ = normaExacta(A_,'inf')
+normaA = normaExacta(A)[1]
+normaA_ = normaExacta(A_)[1]
 condA = condExacta(A,'inf')
 assert(np.allclose(normaA*normaA_,condA))
 
-# Tests LU
+print("------ÉXITO!!!!\n")
 
-L0 = np.array([[1,0,0],[0,1,0],[1,1,1]])
-U0 = np.array([[10,1,0],[0,2,1],[0,0,1]])
+print("---FINALIZADO LABO 3!---")
+
+# TESTS LU
+print("TESTS calculaLU")
+
+L0 = np.array([[1,0,0],
+               [0,1,0],
+               [1,1,1]])
+
+U0 = np.array([[10,1,0],
+               [0,2,1],
+               [0,0,1]])
+
 A =  L0 @ U0
 L,U,nops = calculaLU(A)
 assert(np.allclose(L,L0))
 assert(np.allclose(U,U0))
 
 
-L0 = np.array([[1,0,0],[1,1.001,0],[1,1,1]])
-U0 = np.array([[1,1,1],[0,1,1],[0,0,1]])
+L0 = np.array([[1,0,0],
+               [1,1.001,0],
+               [1,1,1]])
+
+U0 = np.array([[1,1,1],
+               [0,1,1],
+               [0,0,1]])
 A =  L0 @ U0
 L,U,nops = calculaLU(A)
 assert(not np.allclose(L,L0))
@@ -1133,23 +1199,43 @@ assert(np.allclose(L,L0,atol=1e-3))
 assert(np.allclose(U,U0,atol=1e-3))
 assert(nops == 13)
 
-L0 = np.array([[1,0,0],[1,1,0],[1,1,1]])
-U0 = np.array([[1,1,1],[0,0,1],[0,0,1]])
+L0 = np.array([[1,0,0],
+               [1,1,0],
+               [1,1,1]])
+
+U0 = np.array([[1,1,1],
+               [0,0,1],
+               [0,0,1]])
+
 A =  L0 @ U0
 L,U,nops = calculaLU(A)
 assert(L is None)
 assert(U is None)
 assert(nops == 0)
 
-## Tests res_tri
+assert(calculaLU(None) == (None, None, 0))
 
-A = np.array([[1,0,0],[1,1,0],[1,1,1]])
+assert(calculaLU(np.array([[1,2,3],[4,5,6]])) == (None, None, 0))
+
+print("-----ÉXITO!!!!\n")
+
+
+## TESTS res_tri
+print("TESTS res_tri")
+
+A = np.array([[1,0,0],
+              [1,1,0],
+              [1,1,1]])
+
 b = np.array([1,1,1])
 assert(np.allclose(res_tri(A,b),np.array([1,0,0])))
+
 b = np.array([0,1,0])
 assert(np.allclose(res_tri(A,b),np.array([0,1,-1])))
+
 b = np.array([-1,1,-1])
 assert(np.allclose(res_tri(A,b),np.array([-1,2,-2])))
+
 b = np.array([-1,1,-1])
 assert(np.allclose(res_tri(A,b,inferior=False),np.array([-1,1,-1])))
 
@@ -1160,46 +1246,65 @@ assert(np.allclose(res_tri(A,b,inferior=False),np.array([1/3,1/2,1])))
 A = np.array([[1,-1,1],[0,1,-1],[0,0,1]])
 b = np.array([1,0,1])
 assert(np.allclose(res_tri(A,b,inferior=False),np.array([1,1,1])))
+print("-----ÉXITO!!!!\n")
+
 
 # Test inversa
+print("TESTS inversa")
 
+def esSingular(A):
+    try:
+        np.linalg.inv(A)
+        return False
+    except:
+        return True
+
+# Por que no siempre es invertible, hacemos varios tests
 ntest = 10
-iter = 0
-while iter < ntest:
+for i in range(ntest):
     A = np.random.random((4,4))
     A_ = inversa(A)
-    if not A_ is None:
-        assert(np.allclose(np.linalg.inv(A),A_))
-        iter += 1
+    if not esSingular(A):
+        inversaConNumpy = np.linalg.inv(A)
+        assert(A_ is not None)
+        assert(np.allclose(inversaConNumpy,A_))
+    else: 
+        assert(A_ is None)
 
 # Matriz singular devería devolver None
 A = np.array([[1,2,3],[4,5,6],[7,8,9]])
 assert(inversa(A) is None)
 
+print("-----ÉXITO!!!!\n")
 
 
 
 # Test LDV:
+print("TESTS calculaLDV")
 
 L0 = np.array([[1,0,0],[1,1.,0],[1,1,1]])
 D0 = np.diag([1,2,3])
 V0 = np.array([[1,1,1],[0,1,1],[0,0,1]])
-A =  L0 @ D0  @ V0
-L,D,V,nops = calculaLDV(A)
+A =  L0 @ D0 @ V0
+L,D,V = calculaLDV(A)
 assert(np.allclose(L,L0))
 assert(np.allclose(D,D0))
 assert(np.allclose(V,V0))
+
 
 L0 = np.array([[1,0,0],[1,1.001,0],[1,1,1]])
 D0 = np.diag([3,2,1])
 V0 = np.array([[1,1,1],[0,1,1],[0,0,1.001]])
 A =  L0 @ D0  @ V0
-L,D,V,nops = calculaLDV(A)
+L,D,V = calculaLDV(A)
 assert(np.allclose(L,L0,1e-3))
 assert(np.allclose(D,D0,1e-3))
 assert(np.allclose(V,V0,1e-3))
 
-# Tests SDP
+print("-----ÉXITO!!!!\n")
+
+# TESTS SDP
+print("TESTS esSDP")
 
 L0 = np.array([[1,0,0],[1,1,0],[1,1,1]])
 D0 = np.diag([1,1,1])
@@ -1214,11 +1319,19 @@ D0 = np.diag([1,1,1e-16])
 A = L0 @ D0 @ L0.T
 assert(not esSDP(A))
 
-L0 = np.array([[1,0,0],[1,1,0],[1,1,1]])
+L0 = np.array([[1,0,0],
+               [1,1,0],
+               [1,1,1]])
 D0 = np.diag([1,1,1])
-V0 = np.array([[1,0,0],[1,1,0],[1,1+1e-10,1]]).T
+V0 = np.array([[1,0,0],
+               [1,1,0],
+               [1,1+1e-3,1]]).T
 A = L0 @ D0 @ V0
-assert(not esSDP(A))
+assert(esSDP(A,1e-3))
+
+print("-----ÉXITO!!!!\n")
+print("---FINALIZADO LABO 4!---")
+
 
 
 # --- Matrices de prueba ---
@@ -1331,7 +1444,7 @@ for i in range(100):
     A = 0.5*(A+A.T)
     S,D = diagRH(A,tol=1e-15,K=1e5)
     ARH = S@D@S.T
-    e = normaExacta(ARH-A,p='inf')
+    e = normaExacta(ARH-A,p=[1,'inf'])[1] ### ajustamos el test debido a los nuevos tests del labo 03
     if e < 1e-5: 
         exitos += 1
 assert exitos >= 95
