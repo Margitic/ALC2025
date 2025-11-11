@@ -394,6 +394,13 @@ def trans_afin(v,theta,s,b):
 "  labo 3  "
 
 def norma(x,p):
+    """
+    Parámetros:
+    x: vector en R^n
+    p: orden de la norma
+
+    Retorna: Retorna la norma p de x, si x es vacio, devuelve cero.
+    """
     if vecVacio(x):
         return 0 ###No se que devolver cuando es vacio :)
     res = 0
@@ -405,6 +412,13 @@ def norma(x,p):
     return res**(1/p)
 
 def normaliza(X,p):
+    """
+    Parámetros:
+    X: Lista de vectores => array de R^n x R^m (CHEQUEAR)
+    p: orden de la norma
+
+    Retorna: Una lista de tamaño n, con cada vector normalizado.
+    """
     if vecVacio(X):
         return []
     res = []
@@ -414,6 +428,15 @@ def normaliza(X,p):
 
 
 def normaMatMC(A, q, p, Np):
+    """
+    Parámetros:
+    A: matriz de n x m
+    q: uno de los 2 ordenes de la norma matricial
+    p: uno de los dos ordenes de la norma matricial
+    np: cantidad de vectores X generados al azar para calcular la norma
+
+    Retorna: la norma || · ||q,p de de A con Np vectores (x) al azar (||A||q,p = max {||Ax||q} con x/||x||p = 1.
+    """
     if esVacia(A):
         return 0, None
     maxNorma = 0
@@ -433,6 +456,13 @@ def normaMatMC(A, q, p, Np):
 
     
 def normaExacta(A, p=[1,'inf']):
+    """
+    Parámetros:
+    A: matriz en R^m x R^n
+    p: orden de la norma (1 o infinito)
+
+    Retorna: La norma p de A.
+    """
     if esVacia(A):
         return 0
     if p == 1:
@@ -442,6 +472,13 @@ def normaExacta(A, p=[1,'inf']):
         
     
 def condMC(A,p, Np):
+    """
+    Parámetros:
+    A: matriz de R^m x R^n
+    p: orden de la norma (||A||p,p)
+
+    Retorna: El numero de condicion de A con la norma inducida p.
+    """
     if esVacia(A):
         return 0
     normaA = normaMatMC(A, p, p, Np)
@@ -450,6 +487,13 @@ def condMC(A,p, Np):
 
 
 def condExacta(A,p):
+    """
+    Parámetros:
+    A: matriz de R^m x R^n
+    p: orden de la norma (||A||p,p,), (p es 1 o infinito)
+
+    Retorna: El numero de condicion de A con la norma p.
+    """
     return normaExacta(A,p)*normaExacta(inversa(A),p)
 
 " labo 4 "
@@ -1433,4 +1477,5 @@ for k in [1,3,5]:
     assert hU.shape[1] == k, 'Dimensiones de hU incorrectas (caso a)'
     assert hV.shape[1] == k, 'Dimensiones de hV incorrectas(caso a)'
     assert len(hS) == k, 'Tamaño de hS incorrecto'
+
 
