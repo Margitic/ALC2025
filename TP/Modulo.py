@@ -17,7 +17,7 @@ def columna(A, c): # borrar
         v[i] = A[i][c]
     return v
 
-def esVacia (A): ###creo que se puede romper igual por lo de shape, chequear.
+def esVacia (A):
     """
     Parámetros:
     A: matriz de n x m
@@ -405,11 +405,11 @@ def norma(x,p):
         return 0 ###No se que devolver cuando es vacio :)
     res = 0
     if p == 'inf':
-        return max(modulo(x))
+        return max(modulo(x)) #devuelve la norma infinito
     else:
-        for i in range(len(x)):
+        for i in range(len(x)): #suma el modulo de cada coordenada de x elevada a p
             res += abs(x[i])**p
-    return res**(1/p)
+    return res**(1/p) #toma la raiz de la suma anterior y la devuelve
 
 def normaliza(X,p):
     """
@@ -421,8 +421,8 @@ def normaliza(X,p):
     """
     if vecVacio(X):
         return []
-    res = []
-    for i in range(len(X)):
+    res = [] #crea una lista vacia
+    for i in range(len(X)):# agrega a la lista cada uno de los vectores de X normalizado (si xi esta en X, en su lugar devuelve |xi|/||xi||p)
         res.append(X[i]/norma(X[i],p))
     return res
 
@@ -436,19 +436,20 @@ def normaMatMC(A, q, p, Np):
     np: cantidad de vectores X generados al azar para calcular la norma
 
     Retorna: la norma || · ||q,p de de A con Np vectores (x) al azar (||A||q,p = max {||Ax||q} con x/||x||p = 1.
+             el vector con el que se consiguió la norma recien mencionada
     """
-    if esVacia(A):
+    if esVacia(A): #si A es vacia no hay norma
         return 0, None
     maxNorma = 0
     maxVector = None
         
-    for _ in range(Np):
-        x_random = np.random.randn(len(A[0]))
-        x_normalizado = x_random / norma(x_random, p)       
-        
-        Ax = multMatVec(A,x_normalizado)
-        actual = norma(Ax,q)
-        if actual > maxNorma:
+    for _ in range(Np): 
+        x_random = np.random.randn(len(A[0])) #creo un vector generado al azar
+        x_normalizado = x_random / norma(x_random, p) #lo normalizo
+
+        Ax = multMatVec(A,x_normalizado) #Multiplico A por el vector normalizado
+        actual = norma(Ax,q) #calculo la norma q de Ax
+        if actual > maxNorma: #busco el maximo de las normas q
             maxNorma = actual
             maxVector = x_normalizado
             
@@ -465,9 +466,9 @@ def normaExacta(A, p=[1,'inf']):
     """
     if esVacia(A):
         return 0
-    if p == 1:
+    if p == 1: #calcula la norma 1 de A
         return max(sumaColumnaAbs(A))
-    elif p == 'inf':
+    elif p == 'inf': #calcula la norma infinito de A
         return max(sumaFilasAbs(A))
         
     
@@ -481,9 +482,9 @@ def condMC(A,p, Np):
     """
     if esVacia(A):
         return 0
-    normaA = normaMatMC(A, p, p, Np)
+    normaA = normaMatMC(A, p, p, Np) 
     normaInversa = normaMatMC(inversa(A), p, p, Np)
-    return normaA[0]*normaInversa[0] 
+    return normaA[0]*normaInversa[0] #devuelve cond(A) usando la normaMAtMC
 
 
 def condExacta(A,p):
@@ -494,45 +495,57 @@ def condExacta(A,p):
 
     Retorna: El numero de condicion de A con la norma p.
     """
-    return normaExacta(A,p)*normaExacta(inversa(A),p)
+    return normaExacta(A,p)*normaExacta(inversa(A),p) #devuelve cond(A) usando normaExacta
 
 " labo 4 "
 
 def calculaLU(A):
-    if A is None:
+    """
+    CHEQUEAR, LOS COMENTARIOS NO QUEDARON MUY BIEN :(
+    Parámetros:
+    A: matriz de R^n x R^n
+
+    Retorna: La decomposicion LU de A (L triangular inferior con 1s en la diagonal, U triangular superior, ambas de nxn) 
+    """
+    if A is None: #Si A es None no existe descomposicion
         return None, None, 0
     
+    # inicializo variables
     cantOP = 0
     m, n = A.shape
     Ac = A.copy().astype('float64')
 
-    if m != n or esVacia(A):
+    if m != n or esVacia(A): #si A no es cuadrada o si es vacia no existe descomposicion
         return None, None, cantOP
     
-    for c in range(n - 1):
+    for c in range(n - 1): 
+        #chequeo que el elemento que voy a usar de pivot (va a dividir) no sea nulo, si lo fuera no existe descomposicion LU
         pivot = Ac[c,c]
         if abs(pivot) < 1e-12:
             return None, None, 0
-        
+        #"triangulo la matriz", para cada pivot hago que todos los elementos debajo de este sean cero
+        #=> para el pivot en la posicion [c,c] de Ac, para toda fila f debajo del pivot mi coeficiente es: Ac[f,c]/pivot
+        #y uso el coeficiente para restar la fila f - la fila c* coeficiente
         for f in range(c+1, n):
-            coef = Ac[f,c]/ pivot
-            Ac[f,c] = coef
+            coef = Ac[f,c]/ pivot #calcula coeficiente
+            Ac[f,c] = coef #guarda el coeficiente en el lugar del pivot
             cantOP +=1
-            base = Ac[c, c+1:]
-            filaf = Ac[f, c+1:]
-            largo = len(base)
-            for k in range(largo):
+            base = Ac[c, c+1:] #base es la parte de la fila del pivote que es relevante (todo lo anterior son ceros x el armado de la funcion
+            filaf = Ac[f, c+1:] # fialf es la parte relevante de las filas por debajo del pivot (de las filas a modificar)
+            largo = len(base) #la cantidad de elementos que tienen mis 2 tramos de fila
+            for k in range(largo): #le resta a todas las filas debajo del pivot la multiplicacion de la fila del pivot por el coeficiente (coef)
                 filaf[k] -= coef * base[k]
                 cantOP +=2
 
-    for i in range(n):
+    for i in range(n): #Chequea que ningun elemento de la diagonal de U sea cero (sino fallo la descomposicion)
         if abs(Ac[i,i]) < 1e-12:
             return None, None, 0
-    
-    L = np.zeros((n,n))
-    U = np.zeros((n,n))
 
-    for i in range(n):
+    # Inicializo las matrices L y U con ceros
+    L = np.zeros((n,n)) 
+    U = np.zeros((n,n)) 
+
+    for i in range(n): #Armos las matrices L y U con los valores que estan actualmente en Ac, tal que L y U cumplan con las condiciones para que la decomposicion se valida
         for j in range(n):
             if i > j:
                 L[i,j] = Ac[i,j]
@@ -542,23 +555,31 @@ def calculaLU(A):
             else:
                 U[i,j] = Ac[i,j]
 
-    return L, U, cantOP
+    return L, U, cantOP #devuelvo L, U y la cantidad de operaciones que me tomo hacer la descomposicion
 
 def res_tri(L, b, inferior=True):
+    """
+    Parámetros:
+    L: matriz triangular superior o inferior NO SE SI ES DE R^n x R^n O SI PUEDE SER RECTANGILAR
+    b: vector de R^n
+    inferior=True, determina si L es inferior o superior
+
+    Retorna: La solucion al sistema Lx = b.
+    """
     if vecVacio(b) or esVacia(L):
         return None
     n = len(b)
     x = np.zeros(n)
     
-    if inferior:
-        for i in range(n):
+    if inferior: #Calcula si L es triangular inferior
+        for i in range(n): #para cada fila calcula x, usando los datos de las filas anteriores
             fila = L[i]
             pivote = fila[i]
-            if abs(pivote) < 1e-15:
+            if abs(pivote) < 1e-15: # Si algun pivote es cero la descomposicion no tiene sentido 
                 return None
             suma = sum(a * xi for a, xi in zip(fila[:i], x[:i]))
             x[i] = (b[i] - suma) / pivote
-    else: 
+    else:  #Calcula para L triangular superior (analogo)
         for i in range(n-1, -1, -1):
             fila = L[i]
             pivote = fila[i]
@@ -570,64 +591,83 @@ def res_tri(L, b, inferior=True):
     return x
 
 def inversa(A):
-    L, U, _ = calculaLU(A)
-    if L is None:
+    """
+    Parámetros:
+    A: matriz de R^n x R^n
+
+    Retorna: La inversa de A usando LU.
+    """
+    L, U, _ = calculaLU(A) 
+    if L is None: #chequea que A sea invertible
         return None
         
     n = len(A)
     Ai = np.zeros((n, n))
     
-    for j in range(n):
+    for j in range(n): # con el for calcula cada una de las columndas de la inversa de A, resolviendo A*xj = ej (donde ej es el canonico j) (recuerdo que A = LU)
         b = np.zeros(n)
         b[j] = 1
-        y = res_tri(L, b, inferior=True)
-        x = res_tri(U, y, inferior=False)
-        for i in range(n):
+        y = res_tri(L, b, inferior=True) #resulve L*yj = ej
+        x = res_tri(U, y, inferior=False) #resuelvo U*xj = yj
+        for i in range(n):#agrego la columna recien calculada
             Ai[i,j] = x[i]
     
     return Ai
 
 def calculaLDV(A):
-    L, U, opLU = calculaLU(A) #ACA SE INCLUYE SI A ES VACIO
+    """
+    Parámetros:
+    A: matriz de R^n x R^n
+
+    Retorna: La descomposicion LDV de A, A = LDV. (DV = U para la descomposicion LU de A) y la cantidad de operaciones que toma
+    """
+    L, U, opLU = calculaLU(A) #ACA SE INCLUYE SI A ES VACIO, calculo A = LU
     if L is None:
         return None, None, None, opLU
-        
+
+    #inicializo variables
     n = U.shape[0]
     D = np.zeros((n, n))
     V = np.zeros((n, n))
     
-    for i in range(n):
-        pivote = U[i,i]
+    for i in range(n): #Separo D (la diagonal de U) de V
+        pivote = U[i,i] #para cada fila f, tomo U[f,f], elemento de la diagonal de U que va a ir a la diagonal en [f,f] de D
         D[i,i] = pivote
-        for j in range(i, n):
+        for j in range(i, n): #Luego si el elemento no es cero, divido los elementos siguientes sobre este y los agrego a V, sino, agrego un cero a V
             if abs(pivote) > 1e-12:
                 V[i,j] = U[i,j] / pivote
             else:
                 V[i,j] = 0
     
-    return L, D, V, opLU
+    return L, D, V, opLU #Devulvo la descomposicion LDV de A y la cantidad de operaciones que me llevo
 
 def esSDP(A, atol=1e-10):
+    """
+    Parámetros:
+    A: matriz de R^n x R^n
+    atol, tolerancia para que 2 numeros sean iguales
 
+    Retorna: Un booleano que indica si A es Simétrica Definida Positiva
+    """
     if esVacia(A):
         return False
     
     n, m = A.shape
-    if n != m:
+    if n != m: #Si a no es cuadrada no es SDP
         return False
     
-    for i in range(n):
+    for i in range(n): #Chequeo que A sea simetrica
         for j in range(n):
             if abs(A[i,j] - A[j,i]) > atol:
                 return False
     
-    result = calculaLDV(A)
+    result = calculaLDV(A) #Si no existe descomposicion LDV entonces A no es SDP
     if result[0] is None:
         return False
     
     L, D, V, _ = result
     
-    for i in range(n):
+    for i in range(n): #Verificado lo anterior, A es SDP sii los elementos de D de la descomposicion LDV de A son positivos (>0)
         if D[i,i] <= atol:
             return False
             
@@ -1477,5 +1517,6 @@ for k in [1,3,5]:
     assert hU.shape[1] == k, 'Dimensiones de hU incorrectas (caso a)'
     assert hV.shape[1] == k, 'Dimensiones de hV incorrectas(caso a)'
     assert len(hS) == k, 'Tamaño de hS incorrecto'
+
 
 
