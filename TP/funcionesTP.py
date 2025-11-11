@@ -74,7 +74,7 @@ def res_tri_matricial(A,B, inferior= True):
         return None
     #si B es un vector resolvemos como ya teniamos antes
     if m == 1:
-        return res_tri(A,B,inferior= True)
+        return res_tri(A,B,inferior= inferior)
     X = np.zeros((n,m))
     #iteramos res_tri para resolver la matriz
     for j in range(m):
@@ -129,11 +129,11 @@ def pinvSVD(X, Y):
         return None
     
     U, S, V = svd_reducida(X, k="max", tol=1e-15)
-    r = S.shape
+    r = len(S)
     pS = np.zeros((r,r))
     for i in range(r):
         if abs(S[i]) > 1e-15:
-            pS[i,i] = 1/S[i]
+            pS[i,i] = 1.0 / S[i]
 
     Ut = traspuesta(U)
     pSUt = multMat(pS,Ut)
