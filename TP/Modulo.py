@@ -268,11 +268,12 @@ def error_relativo(x,y):
     """
     return error(x,y)/abs(x)
 
-def errores(A,B):
+def errores(A,B,tol):
     """
     Parámetros: 
     A: matriz de n x m
     B: matriz de n x m 
+    tol: tolerancia para que 2 numeros sean iguales
 
     Retorna: True si los valores de A y B son iguales. En caso contrario, False.
     """
@@ -300,7 +301,7 @@ def matricesIguales(A,B):
         return False
     # chequeo de valores
     else:
-        return errores(A, B)
+        return errores(A, B,tol)     ### le agregué el parámetro de tol a errores que de igual manera era aux asi la reutilizamos
     
 " labo 2 "
 

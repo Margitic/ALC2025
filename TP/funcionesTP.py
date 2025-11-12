@@ -184,20 +184,20 @@ def pinvGramSchmidt (X, Y):
 # con tol por fuera
 #editamos las funciones que ya teniamos para incluir un tol variable
 
-def erroresTP(A,B,tol):
-    if esVacia(A) or esVacia(B):
-        return False
-    for i in range(len(A)):
-        for j in range(len(A[i])):
-            if error(A[i][j],B[i][j]) > tol:
-                return False
-    return True
+# def erroresTP(A,B,tol):
+#     if esVacia(A) or esVacia(B):
+#         return False
+#     for i in range(len(A)):
+#         for j in range(len(A[i])):
+#             if error(A[i][j],B[i][j]) > tol:
+#                 return False
+#     return True
 
 def matricesIgualesTP(A,B, tol):
     if len(A) != len(B) or len(A[0]) != len(B[0]):
         return False
     else:
-        return erroresTP(A, B, tol)
+        return errores(A, B, tol)
 
 def esPseudoInversa(X, pX, tol= 1e-8):
     #verifico que no sean nulas
