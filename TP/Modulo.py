@@ -929,7 +929,7 @@ def transiciones_al_azar_uniformes(n,thres):
     T = np.where(mask,1.0,0.0)
     # normalizamos las columnas
     for j in range(n):
-        c = T[:,j].sum()
+        c = sum(T[:,j])
         if c > 0:                                # si hay elementos no nulos, distribuimos 
             T[:,j] = T[:,j] / c
         else:                                    # si toda la columna suma cero
