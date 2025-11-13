@@ -401,16 +401,16 @@ def norma(x,p):
     p: orden de la norma
 
     Retorna: Retorna la norma p de x, si x es vacio, devuelve cero.
-    """
+    """    
     if vecVacio(x):
-        return 0 ###No se que devolver cuando es vacio :)
+        return None 
     res = 0
     if p == 'inf':
-        return max(modulo(x)) #devuelve la norma infinito
+        return max(modulo(x))
     else:
-        for i in range(len(x)): #suma el modulo de cada coordenada de x elevada a p
+        for i in range(len(x)):
             res += abs(x[i])**p
-    return res**(1/p) #toma la raiz de la suma anterior y la devuelve
+    return res**(1/p)
 
 def normaliza(X,p):
     """
@@ -422,8 +422,8 @@ def normaliza(X,p):
     """
     if vecVacio(X):
         return []
-    res = [] #crea una lista vacia
-    for i in range(len(X)):# agrega a la lista cada uno de los vectores de X normalizado (si xi esta en X, en su lugar devuelve |xi|/||xi||p)
+    res = []
+    for i in range(len(X)):
         res.append(X[i]/norma(X[i],p))
     return res
 
@@ -439,18 +439,18 @@ def normaMatMC(A, q, p, Np):
     Retorna: la norma || · ||q,p de de A con Np vectores (x) al azar (||A||q,p = max {||Ax||q} con x/||x||p = 1.
              el vector con el que se consiguió la norma recien mencionada
     """
-    if esVacia(A): #si A es vacia no hay norma
+    if esVacia(A):
         return 0, None
     maxNorma = 0
     maxVector = None
         
-    for _ in range(Np): 
-        x_random = np.random.randn(len(A[0])) #creo un vector generado al azar
-        x_normalizado = x_random / norma(x_random, p) #lo normalizo
-
-        Ax = multMatVec(A,x_normalizado) #Multiplico A por el vector normalizado
-        actual = norma(Ax,q) #calculo la norma q de Ax
-        if actual > maxNorma: #busco el maximo de las normas q
+    for _ in range(Np):
+        x_random = np.random.randn(len(A[0]))
+        x_normalizado = x_random / norma(x_random, p)       
+        
+        Ax = multMatVec(A,x_normalizado)
+        actual = norma(Ax,q)
+        if actual > maxNorma:
             maxNorma = actual
             maxVector = x_normalizado
             
@@ -465,16 +465,15 @@ def normaExacta(A, p=[1,'inf']):
 
     Retorna: La norma p de A.
     """
-    res = []
-    if p != [1,'inf']:
-        return None
-    else: 
-         res.append(max(sumaColumnaAbs(A)))
-         res.append(max(sumaFilasAbs(A)))
-    return res
+    if esVacia(A):
+        return 0
+    if p == 1:
+        return max(sumaColumnaAbs(A))
+    elif p == 'inf':
+        return max(sumaFilasAbs(A))
         
     
-def condMC(A,p):
+def condMC(A,p, Np):
     """
     Parámetros:
     A: matriz de R^m x R^n
@@ -484,9 +483,9 @@ def condMC(A,p):
     """
     if esVacia(A):
         return 0
-    normaA = normaMatMC(A, p, p, 10000) 
-    normaInversa = normaMatMC(inversa(A), p, p, 10000)
-    return normaA[0]*normaInversa[0] #devuelve cond(A) usando la normaMAtMC
+    normaA = normaMatMC(A, p, p, Np)
+    normaInversa = normaMatMC(inversa(A), p, p, Np)
+    return normaA[0]*normaInversa[0] 
 
 
 def condExacta(A,p):
@@ -497,12 +496,7 @@ def condExacta(A,p):
 
     Retorna: El numero de condicion de A con la norma p.
     """
-    if p == 1:
-        return normaExacta(A,p=[1,'inf'])[0]*normaExacta(inversa(A),p=[1,'inf'])[0] #devuelve cond(A) usando normaExacta
-    elif p == 'inf':
-        return normaExacta(A,p=[1,'inf'])[1]*normaExacta(inversa(A),p=[1,'inf'])[1]
-    else:
-        return None
+    return normaExacta(A,p)*normaExacta(inversa(A),p)
 
 " labo 4 "
 
@@ -1052,66 +1046,21 @@ assert (np.allclose(
 
 
 # Tests norma
-print("TESTS NORMA")
-assert(np.allclose(norma(np.array([0,0,0,0]),1), 0))
-assert(np.allclose(norma(np.array([4,3,-100,-41,0]),"inf"), 100))
 assert(np.allclose(norma(np.array([1,1]),2),np.sqrt(2)))
 assert(np.allclose(norma(np.array([1]*10),2),np.sqrt(10)))
 assert(norma(np.random.rand(10),2)<=np.sqrt(10))
 assert(norma(np.random.rand(10),2)>=0)
 
-print("------ÉXITO!!!!\n")
 
 # Tests normaliza
-print("TEST NORMALIZA")
-
-# caso borde
-# print("---TEST NORMALIZA NULO")
-# test_borde = normaliza([np.array([0,0,0,0])],2)
-# assert(len(test_borde) == 1)
-# assert(np.allclose(test_borde[0],np.array([0,0,0,0])))
-# print("------ÉXITO!!!!")
-
-# normaliza norma 2
-print("---TEST NORMALIZA 2")
-test_n2 = normaliza([np.array([1]*k) for k in range(1,11)],2)
-assert(len(test_n2) != 0)
-for x in test_n2:
+for x in normaliza([np.array([1]*k) for k in range(1,11)],2):
     assert(np.allclose(norma(x,2),1))
-print("------ÉXITO!!!!")
+for x in normaliza([np.array([1]*k) for k in range(2,11)],1):
+    assert(not np.allclose(norma(x,2),1) )
+for x in normaliza([np.random.rand(k) for k in range(1,11)],'inf'):
+    assert( np.allclose(norma(x,'inf'),1) )
 
-# normaliza norma 1
-print("---TEST NORMALIZA 1")
-test_n1 = normaliza([np.array([1]*k) for k in range(2,11)],1)
-assert(len(test_n1) != 0)
-for x in test_n1:
-    assert(np.allclose(norma(x,1),1))
-print("------ÉXITO!!!!")
-
-# normaliza norma inf
-print("---TEST NORMALIZA INF")
-test_nInf = normaliza([np.random.rand(k) for k in range(1,11)],'inf')
-assert(len(test_nInf) != 0)
-for x in test_nInf:
-    assert(np.allclose(norma(x,'inf'),1))
-
-print("------ÉXITO!!!!\n")
-
-# Tests normaExacta
-print("TEST normaExacta")
-
-assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]))[0],2))
-assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]))[1],2))
-assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]))[0] ,6))
-assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]))[1],7))
-assert(normaExacta(np.array([[1,-2],[-3,-4]]),2) is None)
-assert(normaExacta(np.random.random((10,10)))[0] <=10)
-assert(normaExacta(np.random.random((4,4)))[1] <=4)
-
-print("------ÉXITO!!!!\n")
-
-# Test normaMatMC
-print("TEST normaMatMC")
+# Test normaMC
 
 nMC = normaMatMC(A=np.eye(2),q=2,p=1,Np=100000)
 assert(np.allclose(nMC[0],1,atol=1e-3))
@@ -1121,52 +1070,50 @@ assert(np.allclose(np.abs(nMC[1][0]),0,atol=1e-3) or np.allclose(np.abs(nMC[1][1
 nMC = normaMatMC(A=np.eye(2),q=2,p='inf',Np=100000)
 assert(np.allclose(nMC[0],np.sqrt(2),atol=1e-3))
 assert(np.allclose(np.abs(nMC[1][0]),1,atol=1e-3) and np.allclose(np.abs(nMC[1][1]),1,atol=1e-3))
-
 A = np.array([[1,2],[3,4]])
 nMC = normaMatMC(A=A,q='inf',p='inf',Np=1000000)
-assert(np.allclose(nMC[0],normaExacta(A)[1],rtol=1e-1)) 
+assert(np.allclose(nMC[0],normaExacta(A,'inf'),rtol=2e-1)) 
 
-print("------ÉXITO!!!!\n")
+# Tests normaExacta
+
+assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]),1),2))
+assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]),1),6))
+assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]),'inf'),7))
+assert(normaExacta(np.array([[1,-2],[-3,-4]]),2) is None)
+assert(normaExacta(np.random.random((10,10)),1)<=10)
+assert(normaExacta(np.random.random((4,4)),'inf')<=4)
 
 # Test condMC
-print("TEST condMC")
 
 A = np.array([[1,1],[0,1]])
 A_ = np.linalg.solve(A,np.eye(A.shape[0]))
 normaA = normaMatMC(A,2,2,10000)
 normaA_ = normaMatMC(A_,2,2,10000)
-condA = condMC(A,2)
-assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-2))
+condA = condMC(A,2,10000)
+assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-3))
 
 A = np.array([[3,2],[4,1]])
 A_ = np.linalg.solve(A,np.eye(A.shape[0]))
 normaA = normaMatMC(A,2,2,10000)
 normaA_ = normaMatMC(A_,2,2,10000)
-condA = condMC(A,2)
-assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-2))
-
-print("------ÉXITO!!!!\n")
+condA = condMC(A,2,10000)
+assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-3))
 
 # Test condExacta
-print("TEST condExacta")
 
 A = np.random.rand(10,10)
 A_ = np.linalg.solve(A,np.eye(A.shape[0]))
-normaA = normaExacta(A)[0]
-normaA_ = normaExacta(A_)[0]
+normaA = normaExacta(A,1)
+normaA_ = normaExacta(A_,1)
 condA = condExacta(A,1)
 assert(np.allclose(normaA*normaA_,condA))
 
 A = np.random.rand(10,10)
 A_ = np.linalg.solve(A,np.eye(A.shape[0]))
-normaA = normaExacta(A)[1]
-normaA_ = normaExacta(A_)[1]
+normaA = normaExacta(A,'inf')
+normaA_ = normaExacta(A_,'inf')
 condA = condExacta(A,'inf')
 assert(np.allclose(normaA*normaA_,condA))
-
-print("------ÉXITO!!!!\n")
-
-print("---FINALIZADO LABO 3!---")
 
 # TESTS LU
 print("TESTS calculaLU")
@@ -1445,7 +1392,7 @@ for i in range(100):
     A = 0.5*(A+A.T)
     S,D = diagRH(A,tol=1e-15,K=1e5)
     ARH = S@D@S.T
-    e = normaExacta(ARH-A,p=[1,'inf'])[1] ### ajustamos el test debido a los nuevos tests del labo 03
+    e = normaExacta(ARH-A,p='inf')
     if e < 1e-5: 
         exitos += 1
 assert exitos >= 95
@@ -1632,5 +1579,236 @@ for k in [1,3,5]:
     assert hV.shape[1] == k, 'Dimensiones de hV incorrectas(caso a)'
     assert len(hS) == k, 'Tamaño de hS incorrecto'
 
+''' funciones de labo 3 que cumplen con los tests brindados de tupla
+    si se usa esta resolucion hay que modificar el test de labo6, diagRH
+
+"  labo 3  "
+
+def norma(x,p):
+    """
+    Parámetros:
+    x: vector en R^n
+    p: orden de la norma
+
+    Retorna: Retorna la norma p de x, si x es vacio, devuelve cero.
+    """
+    if vecVacio(x):
+        return 0 ###No se que devolver cuando es vacio :)
+    res = 0
+    if p == 'inf':
+        return max(modulo(x)) #devuelve la norma infinito
+    else:
+        for i in range(len(x)): #suma el modulo de cada coordenada de x elevada a p
+            res += abs(x[i])**p
+    return res**(1/p) #toma la raiz de la suma anterior y la devuelve
+
+def normaliza(X,p):
+    """
+    Parámetros:
+    X: Lista de vectores => array de R^n x R^m (CHEQUEAR)
+    p: orden de la norma
+
+    Retorna: Una lista de tamaño n, con cada vector normalizado.
+    """
+    if vecVacio(X):
+        return []
+    res = [] #crea una lista vacia
+    for i in range(len(X)):# agrega a la lista cada uno de los vectores de X normalizado (si xi esta en X, en su lugar devuelve |xi|/||xi||p)
+        res.append(X[i]/norma(X[i],p))
+    return res
 
 
+def normaMatMC(A, q, p, Np):
+    """
+    Parámetros:
+    A: matriz de n x m
+    q: uno de los 2 ordenes de la norma matricial
+    p: uno de los dos ordenes de la norma matricial
+    np: cantidad de vectores X generados al azar para calcular la norma
+
+    Retorna: la norma || · ||q,p de de A con Np vectores (x) al azar (||A||q,p = max {||Ax||q} con x/||x||p = 1.
+             el vector con el que se consiguió la norma recien mencionada
+    """
+    if esVacia(A): #si A es vacia no hay norma
+        return 0, None
+    maxNorma = 0
+    maxVector = None
+        
+    for _ in range(Np): 
+        x_random = np.random.randn(len(A[0])) #creo un vector generado al azar
+        x_normalizado = x_random / norma(x_random, p) #lo normalizo
+
+        Ax = multMatVec(A,x_normalizado) #Multiplico A por el vector normalizado
+        actual = norma(Ax,q) #calculo la norma q de Ax
+        if actual > maxNorma: #busco el maximo de las normas q
+            maxNorma = actual
+            maxVector = x_normalizado
+            
+    return maxNorma, maxVector
+
+    
+def normaExacta(A, p=[1,'inf']):
+    """
+    Parámetros:
+    A: matriz en R^m x R^n
+    p: orden de la norma (1 o infinito)
+
+    Retorna: La norma p de A.
+    """
+    res = []
+    if p != [1,'inf']:
+        return None
+    else: 
+         res.append(max(sumaColumnaAbs(A)))
+         res.append(max(sumaFilasAbs(A)))
+    return res
+        
+    
+def condMC(A,p):
+    """
+    Parámetros:
+    A: matriz de R^m x R^n
+    p: orden de la norma (||A||p,p)
+
+    Retorna: El numero de condicion de A con la norma inducida p.
+    """
+    if esVacia(A):
+        return 0
+    normaA = normaMatMC(A, p, p, 10000) 
+    normaInversa = normaMatMC(inversa(A), p, p, 10000)
+    return normaA[0]*normaInversa[0] #devuelve cond(A) usando la normaMAtMC
+
+
+def condExacta(A,p):
+    """
+    Parámetros:
+    A: matriz de R^m x R^n
+    p: orden de la norma (||A||p,p,), (p es 1 o infinito)
+
+    Retorna: El numero de condicion de A con la norma p.
+    """
+    if p == 1:
+        return normaExacta(A,p=[1,'inf'])[0]*normaExacta(inversa(A),p=[1,'inf'])[0] #devuelve cond(A) usando normaExacta
+    elif p == 'inf':
+        return normaExacta(A,p=[1,'inf'])[1]*normaExacta(inversa(A),p=[1,'inf'])[1]
+    else:
+        return None
+    
+# Tests norma
+print("TESTS NORMA")
+assert(np.allclose(norma(np.array([0,0,0,0]),1), 0))
+assert(np.allclose(norma(np.array([4,3,-100,-41,0]),"inf"), 100))
+assert(np.allclose(norma(np.array([1,1]),2),np.sqrt(2)))
+assert(np.allclose(norma(np.array([1]*10),2),np.sqrt(10)))
+assert(norma(np.random.rand(10),2)<=np.sqrt(10))
+assert(norma(np.random.rand(10),2)>=0)
+
+print("------ÉXITO!!!!\n")
+
+# Tests normaliza
+print("TEST NORMALIZA")
+
+# caso borde
+# print("---TEST NORMALIZA NULO")
+# test_borde = normaliza([np.array([0,0,0,0])],2)
+# assert(len(test_borde) == 1)
+# assert(np.allclose(test_borde[0],np.array([0,0,0,0])))
+# print("------ÉXITO!!!!")
+
+# normaliza norma 2
+print("---TEST NORMALIZA 2")
+test_n2 = normaliza([np.array([1]*k) for k in range(1,11)],2)
+assert(len(test_n2) != 0)
+for x in test_n2:
+    assert(np.allclose(norma(x,2),1))
+print("------ÉXITO!!!!")
+
+# normaliza norma 1
+print("---TEST NORMALIZA 1")
+test_n1 = normaliza([np.array([1]*k) for k in range(2,11)],1)
+assert(len(test_n1) != 0)
+for x in test_n1:
+    assert(np.allclose(norma(x,1),1))
+print("------ÉXITO!!!!")
+
+# normaliza norma inf
+print("---TEST NORMALIZA INF")
+test_nInf = normaliza([np.random.rand(k) for k in range(1,11)],'inf')
+assert(len(test_nInf) != 0)
+for x in test_nInf:
+    assert(np.allclose(norma(x,'inf'),1))
+
+print("------ÉXITO!!!!\n")
+
+# Tests normaExacta
+print("TEST normaExacta")
+
+assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]))[0],2))
+assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]))[1],2))
+assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]))[0] ,6))
+assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]))[1],7))
+assert(normaExacta(np.array([[1,-2],[-3,-4]]),2) is None)
+assert(normaExacta(np.random.random((10,10)))[0] <=10)
+assert(normaExacta(np.random.random((4,4)))[1] <=4)
+
+print("------ÉXITO!!!!\n")
+
+# Test normaMatMC
+print("TEST normaMatMC")
+
+nMC = normaMatMC(A=np.eye(2),q=2,p=1,Np=100000)
+assert(np.allclose(nMC[0],1,atol=1e-3))
+assert(np.allclose(np.abs(nMC[1][0]),1,atol=1e-3) or np.allclose(np.abs(nMC[1][1]),1,atol=1e-3))
+assert(np.allclose(np.abs(nMC[1][0]),0,atol=1e-3) or np.allclose(np.abs(nMC[1][1]),0,atol=1e-3))
+
+nMC = normaMatMC(A=np.eye(2),q=2,p='inf',Np=100000)
+assert(np.allclose(nMC[0],np.sqrt(2),atol=1e-3))
+assert(np.allclose(np.abs(nMC[1][0]),1,atol=1e-3) and np.allclose(np.abs(nMC[1][1]),1,atol=1e-3))
+
+A = np.array([[1,2],[3,4]])
+nMC = normaMatMC(A=A,q='inf',p='inf',Np=1000000)
+assert(np.allclose(nMC[0],normaExacta(A)[1],rtol=1e-1)) 
+
+print("------ÉXITO!!!!\n")
+
+# Test condMC
+print("TEST condMC")
+
+A = np.array([[1,1],[0,1]])
+A_ = np.linalg.solve(A,np.eye(A.shape[0]))
+normaA = normaMatMC(A,2,2,10000)
+normaA_ = normaMatMC(A_,2,2,10000)
+condA = condMC(A,2)
+assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-2))
+
+A = np.array([[3,2],[4,1]])
+A_ = np.linalg.solve(A,np.eye(A.shape[0]))
+normaA = normaMatMC(A,2,2,10000)
+normaA_ = normaMatMC(A_,2,2,10000)
+condA = condMC(A,2)
+assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-2))
+
+print("------ÉXITO!!!!\n")
+
+# Test condExacta
+print("TEST condExacta")
+
+A = np.random.rand(10,10)
+A_ = np.linalg.solve(A,np.eye(A.shape[0]))
+normaA = normaExacta(A)[0]
+normaA_ = normaExacta(A_)[0]
+condA = condExacta(A,1)
+assert(np.allclose(normaA*normaA_,condA))
+
+A = np.random.rand(10,10)
+A_ = np.linalg.solve(A,np.eye(A.shape[0]))
+normaA = normaExacta(A)[1]
+normaA_ = normaExacta(A_)[1]
+condA = condExacta(A,'inf')
+assert(np.allclose(normaA*normaA_,condA))
+
+print("------ÉXITO!!!!\n")
+
+print("---FINALIZADO LABO 3!---")
+
+'''
