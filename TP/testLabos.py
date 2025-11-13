@@ -1,588 +1,405 @@
+import os
 import numpy as np
-from ModuloYLabo import *
-
-"""
-# Tests norma
-print("TESTS NORMA")
-assert(np.allclose(norma(np.array([0,0,0,0]),1), 0))
-assert(np.allclose(norma(np.array([4,3,-100,-41,0]),"inf"), 100))
-assert(np.allclose(norma(np.array([1,1]),2),np.sqrt(2)))
-assert(np.allclose(norma(np.array([1]*10),2),np.sqrt(10)))
-assert(norma(np.random.rand(10),2)<=np.sqrt(10))
-assert(norma(np.random.rand(10),2)>=0)
-
-print("------ÉXITO!!!!\n")
-
-# Tests normaliza
-print("TEST NORMALIZA")
-
-# caso borde
-# print("---TEST NORMALIZA NULO")
-# test_borde = normaliza([np.array([0,0,0,0])],2)
-# assert(len(test_borde) == 1)
-# assert(np.allclose(test_borde[0],np.array([0,0,0,0])))
-# print("------ÉXITO!!!!")
-
-# normaliza norma 2
-print("---TEST NORMALIZA 2")
-test_n2 = normaliza([np.array([1]*k) for k in range(1,11)],2)
-assert(len(test_n2) != 0)
-for x in test_n2:
-    assert(np.allclose(norma(x,2),1))
-print("------ÉXITO!!!!")
-
-# normaliza norma 1
-print("---TEST NORMALIZA 1")
-test_n1 = normaliza([np.array([1]*k) for k in range(2,11)],1)
-assert(len(test_n1) != 0)
-for x in test_n1:
-    assert(np.allclose(norma(x,1),1))
-print("------ÉXITO!!!!")
-
-# normaliza norma inf
-print("---TEST NORMALIZA INF")
-test_nInf = normaliza([np.random.rand(k) for k in range(1,11)],'inf')
-assert(len(test_nInf) != 0)
-for x in test_nInf:
-    assert(np.allclose(norma(x,'inf'),1))
-
-print("------ÉXITO!!!!\n")
-
-# Tests normaExacta
-print("TEST normaExacta")
-
-assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]))[0],2))
-assert(np.allclose(normaExacta(np.array([[1,-1],[-1,-1]]))[1],2))
-assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]))[0] ,6))
-assert(np.allclose(normaExacta(np.array([[1,-2],[-3,-4]]))[1],7))
-assert(normaExacta(np.array([[1,-2],[-3,-4]]),2) is None)
-assert(normaExacta(np.random.random((10,10)))[0] <=10)
-assert(normaExacta(np.random.random((4,4)))[1] <=4)
-
-print("------ÉXITO!!!!\n")
-
-# Test normaMatMC
-print("TEST normaMatMC")
-
-nMC = normaMatMC(A=np.eye(2),q=2,p=1,Np=100000)
-assert(np.allclose(nMC[0],1,atol=1e-3))
-assert(np.allclose(np.abs(nMC[1][0]),1,atol=1e-3) or np.allclose(np.abs(nMC[1][1]),1,atol=1e-3))
-assert(np.allclose(np.abs(nMC[1][0]),0,atol=1e-3) or np.allclose(np.abs(nMC[1][1]),0,atol=1e-3))
-
-nMC = normaMatMC(A=np.eye(2),q=2,p='inf',Np=100000)
-assert(np.allclose(nMC[0],np.sqrt(2),atol=1e-3))
-assert(np.allclose(np.abs(nMC[1][0]),1,atol=1e-3) and np.allclose(np.abs(nMC[1][1]),1,atol=1e-3))
-
-A = np.array([[1,2],[3,4]])
-nMC = normaMatMC(A=A,q='inf',p='inf',Np=1000000)
-assert(np.allclose(nMC[0],normaExacta(A)[1],rtol=1e-1)) 
-
-print("------ÉXITO!!!!\n")
-
-# Test condMC
-print("TEST condMC")
-
-A = np.array([[1,1],[0,1]])
-A_ = np.linalg.solve(A,np.eye(A.shape[0]))
-normaA = normaMatMC(A,2,2,10000)
-normaA_ = normaMatMC(A_,2,2,10000)
-condA = condMC(A,2)
-assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-2))
-
-A = np.array([[3,2],[4,1]])
-A_ = np.linalg.solve(A,np.eye(A.shape[0]))
-normaA = normaMatMC(A,2,2,10000)
-normaA_ = normaMatMC(A_,2,2,10000)
-condA = condMC(A,2)
-assert(np.allclose(normaA[0]*normaA_[0],condA,atol=1e-2))
-
-print("------ÉXITO!!!!\n")
-
-# Test condExacta
-print("TEST condExacta")
-
-A = np.random.rand(10,10)
-A_ = np.linalg.solve(A,np.eye(A.shape[0]))
-normaA = normaExacta(A)[0]
-normaA_ = normaExacta(A_)[0]
-condA = condExacta(A,1)
-assert(np.allclose(normaA*normaA_,condA))
-
-A = np.random.rand(10,10)
-A_ = np.linalg.solve(A,np.eye(A.shape[0]))
-normaA = normaExacta(A)[1]
-normaA_ = normaExacta(A_)[1]
-condA = condExacta(A,'inf')
-assert(np.allclose(normaA*normaA_,condA))
-
-print("------ÉXITO!!!!\n")
-
-print("---FINALIZADO LABO 3!---")
-
-
-# TESTS L04-LU
-
-# TESTS LU
-print("TESTS calculaLU")
-
-L0 = np.array([[1,0,0],
-               [0,1,0],
-               [1,1,1]])
-
-U0 = np.array([[10,1,0],
-               [0,2,1],
-               [0,0,1]])
-
-A =  L0 @ U0
-L,U,nops = calculaLU(A)
-assert(np.allclose(L,L0))
-assert(np.allclose(U,U0))
-
-
-L0 = np.array([[1,0,0],
-               [1,1.001,0],
-               [1,1,1]])
-
-U0 = np.array([[1,1,1],
-               [0,1,1],
-               [0,0,1]])
-A =  L0 @ U0
-L,U,nops = calculaLU(A)
-assert(not np.allclose(L,L0))
-assert(not np.allclose(U,U0))
-assert(np.allclose(L,L0,atol=1e-3))
-assert(np.allclose(U,U0,atol=1e-3))
-assert(nops == 13)
-
-L0 = np.array([[1,0,0],
-               [1,1,0],
-               [1,1,1]])
-
-U0 = np.array([[1,1,1],
-               [0,0,1],
-               [0,0,1]])
-
-A =  L0 @ U0
-L,U,nops = calculaLU(A)
-assert(L is None)
-assert(U is None)
-assert(nops == 0)
-
-assert(calculaLU(None) == (None, None, 0))
-
-assert(calculaLU(np.array([[1,2,3],[4,5,6]])) == (None, None, 0))
-
-print("-----ÉXITO!!!!\n")
-"""
-
-## TESTS res_tri
-print("TESTS res_tri")
-
-A = np.array([[1,0,0],
-              [1,1,0],
-              [1,1,1]])
-
-b = np.array([1,1,1])
-assert(np.allclose(res_tri(A,b),np.array([1,0,0])))
-
-b = np.array([0,1,0])
-assert(np.allclose(res_tri(A,b),np.array([0,1,-1])))
-
-b = np.array([-1,1,-1])
-assert(np.allclose(res_tri(A,b),np.array([-1,2,-2])))
-
-b = np.array([-1,1,-1])
-assert(np.allclose(res_tri(A,b,inferior=False),np.array([-1,1,-1])))
-
-A = np.array([[3,2,1],[0,2,1],[0,0,1]])
-b = np.array([3,2,1])
-assert(np.allclose(res_tri(A,b,inferior=False),np.array([1/3,1/2,1])))
-
-A = np.array([[1,-1,1],[0,1,-1],[0,0,1]])
-b = np.array([1,0,1])
-assert(np.allclose(res_tri(A,b,inferior=False),np.array([1,1,1])))
-print("-----ÉXITO!!!!\n")
-
-
-# Test inversa
-print("TESTS inversa")
-
-def esSingular(A):
-    try:
-        np.linalg.inv(A)
-        return False
-    except:
-        return True
-
-# Por que no siempre es invertible, hacemos varios tests
-ntest = 10
-for i in range(ntest):
-    A = np.random.random((4,4))
-    A_ = inversa(A)
-    if not esSingular(A):
-        inversaConNumpy = np.linalg.inv(A)
-        assert(A_ is not None)
-        assert(np.allclose(inversaConNumpy,A_))
-    else: 
-        assert(A_ is None)
-
-# Matriz singular devería devolver None
-A = np.array([[1,2,3],[4,5,6],[7,8,9]])
-assert(inversa(A) is None)
-
-print("-----ÉXITO!!!!\n")
-
-
-
-# Test LDV:
-print("TESTS calculaLDV")
-
-L0 = np.array([[1,0,0],[1,1.,0],[1,1,1]])
-D0 = np.diag([1,2,3])
-V0 = np.array([[1,1,1],[0,1,1],[0,0,1]])
-A =  L0 @ D0 @ V0
-L,D,V = calculaLDV(A)
-assert(np.allclose(L,L0))
-assert(np.allclose(D,D0))
-assert(np.allclose(V,V0))
-
-
-L0 = np.array([[1,0,0],[1,1.001,0],[1,1,1]])
-D0 = np.diag([3,2,1])
-V0 = np.array([[1,1,1],[0,1,1],[0,0,1.001]])
-A =  L0 @ D0  @ V0
-L,D,V = calculaLDV(A)
-assert(np.allclose(L,L0,1e-3))
-assert(np.allclose(D,D0,1e-3))
-assert(np.allclose(V,V0,1e-3))
-
-print("-----ÉXITO!!!!\n")
-
-# TESTS SDP
-print("TESTS esSDP")
-
-L0 = np.array([[1,0,0],[1,1,0],[1,1,1]])
-D0 = np.diag([1,1,1])
-A = L0 @ D0 @ L0.T
-assert(esSDP(A))
-
-D0 = np.diag([1,-1,1])
-A = L0 @ D0 @ L0.T
-assert(not esSDP(A))
-
-D0 = np.diag([1,1,1e-16])
-A = L0 @ D0 @ L0.T
-assert(not esSDP(A))
-
-L0 = np.array([[1,0,0],
-               [1,1,0],
-               [1,1,1]])
-D0 = np.diag([1,1,1])
-V0 = np.array([[1,0,0],
-               [1,1,0],
-               [1,1+1e-3,1]]).T
-A = L0 @ D0 @ V0
-assert(esSDP(A,1e-3))
-
-print("-----ÉXITO!!!!\n")
-print("---FINALIZADO LABO 4!---")
-
-
-# --- Matrices de prueba ---
-A2 = np.array([[1., 2.],
-               [3., 4.]])
-
-A3 = np.array([[1., 0., 1.],
-               [0., 1., 1.],
-               [1., 1., 0.]])
-
-A4 = np.array([[2., 0., 1., 3.],
-               [0., 1., 4., 1.],
-               [1., 0., 2., 0.],
-               [3., 1., 0., 2.]])
-
-# --- Funciones auxiliares para los tests ---
-def check_QR(Q,R,A,tol=1e-10):
-    # Comprueba ortogonalidad y reconstrucción
-    assert np.allclose(Q.T @ Q, np.eye(Q.shape[1]), atol=tol)
-    assert np.allclose(Q @ R, A, atol=tol)
-
-# --- TESTS PARA QR_by_GS2 ---
-Q2,R2 = QR_con_GS(A2)
-check_QR(Q2,R2,A2)
-
-Q3,R3 = QR_con_GS(A3)
-check_QR(Q3,R3,A3)
-
-Q4,R4 = QR_con_GS(A4)
-check_QR(Q4,R4,A4)
-
-# --- TESTS PARA QR_by_HH ---
-Q2h,R2h = QR_con_GS(A2)
-check_QR(Q2h,R2h,A2)
-
-Q3h,R3h = QR_con_HH(A3)
-check_QR(Q3h,R3h,A3)
-
-Q4h,R4h = QR_con_HH(A4)
-check_QR(Q4h,R4h,A4)
-
-# --- TESTS PARA calculaQR ---
-Q2c,R2c = calculaQR(A2,metodo='RH')
-check_QR(Q2c,R2c,A2)
-
-Q3c,R3c = calculaQR(A3,metodo='GS')
-check_QR(Q3c,R3c,A3)
-
-Q4c,R4c = calculaQR(A4,metodo='RH')
-check_QR(Q4c,R4c,A4)
-
-#### TESTEOS
-# Tests metpot2k
-
-S = np.vstack([
-    np.array([2,1,0])/np.sqrt(5),
-    np.array([-1,2,5])/np.sqrt(30),
-    np.array([1,-2,1])/np.sqrt(6)
-              ]).T
-
-# Pedimos que pase el 95% de los casos
-exitos = 0
-for i in range(100):
-    D = np.diag(np.random.random(3)+1)*100
-    A = S@D@S.T
-    v,l,_ = metpot2k(A,1e-15,1e5)
-    if np.abs(l - np.max(D))< 1e-8:
-        exitos += 1
-assert exitos > 95
-
-
-#Test con HH
-exitos = 0
-for i in range(100):
-    v = np.random.rand(9)
-    #v = np.abs(v)
-    #v = (-1) * v
-    ixv = np.argsort(-np.abs(v))
-    D = np.diag(v[ixv])
-    I = np.eye(9)
-    H = I - 2*np.outer(v.T, v)/(np.linalg.norm(v)**2)   #matriz de HouseHolder
-
-    A = H@D@H.T
-    v,l,_ = metpot2k(A, 1e-15, 1e5)
-    #max_eigen = abs(D[0][0])
-    if abs(l - D[0,0]) < 1e-8:         
-        exitos +=1
-assert exitos > 95
-
-
-
-# Tests diagRH
-D = np.diag([1,0.5,0.25])
-S = np.vstack([
-    np.array([1,-1,1])/np.sqrt(3),
-    np.array([1,1,0])/np.sqrt(2),
-    np.array([1,-1,-2])/np.sqrt(6)
-              ]).T
-
-A = S@D@S.T
-SRH,DRH = diagRH(A,tol=1e-15,K=1e5)
-assert np.allclose(D,DRH)
-assert np.allclose(np.abs(S.T@SRH),np.eye(A.shape[0]),atol=1e-7)
-
-
-
-# Pedimos que pase el 95% de los casos
-exitos = 0
-for i in range(100):
-    A = np.random.random((5,5))
-    A = 0.5*(A+A.T)
-    S,D = diagRH(A,tol=1e-15,K=1e5)
-    ARH = S@D@S.T
-    e = normaExacta(ARH-A,p='inf')
-    if e < 1e-5: 
-        exitos += 1
-assert exitos >= 95
-
-
-def es_markov(T,tol=1e-6):
-    """
-    T una matriz cuadrada.
-    tol la tolerancia para asumir que una suma es igual a 1.
-    Retorna True si T es una matriz de transición de Markov (entradas no negativas y columnas que suman 1 dentro de la tolerancia), False en caso contrario.
-    """
-    n = T.shape[0]
+from Modulo import *
+
+carpetaOriginal = os.path.dirname(os.path.abspath(__file__))
+carpeta = os.path.join(carpetaOriginal, "cats_and_dogs")
+#Primero cargamos los archivos embedidos
+'''def cargarDataset(carpeta):
+    # ubicados los archivos usando os
+    ruta_train_cats = os.path.join(carpeta, 'train', 'cats', 'efficientnet_b3_embeddings.npy')
+    ruta_train_dogs = os.path.join(carpeta, 'train', 'dogs', 'efficientnet_b3_embeddings.npy')
+    ruta_val_cats = os.path.join(carpeta, 'val', 'cats', 'efficientnet_b3_embeddings.npy')
+    ruta_val_dogs = os.path.join(carpeta, 'val', 'dogs', 'efficientnet_b3_embeddings.npy')
+
+    #cargamos los archivos usando np.load
+    train_cats = np.load(ruta_train_cats)
+    train_dogs = np.load(ruta_train_dogs)
+    val_cats = np.load(ruta_val_cats)
+    val_dogs = np.load(ruta_val_dogs)
+
+    #concatenamos para crear las variables
+    #capaz esta si la tenemos que implementar, es concatenar como columnas
+    X_train = np.hstack([train_cats, train_dogs])
+    X_val = np.hstack([val_cats, val_dogs])
+
+    #creamos la etiqueta de entrenamiento
+    Y_train_gatos = np.zeros((2, train_cats.shape[1]))
+    Y_train_gatos[0,:] = 1
+
+    Y_train_perros = np.zeros((2, train_dogs.shape[1]))
+    Y_train_perros[1,:] = 1
+
+    Y_train = np.hstack([Y_train_gatos, Y_train_perros])
+
+    #creamos la etiqueta de validacion
+    Y_val_gatos = np.zeros((2, val_cats.shape[1]))
+    Y_val_gatos[0,:] = 1
+
+    Y_val_perros = np.zeros((2, val_dogs.shape[1]))
+    Y_val_perros[1,:] = 1
+
+    Y_val = np.hstack([Y_val_gatos, Y_val_perros])
+
+    #obtenemos asi [1,0]t para gatos y [0,1]t para perros
+
+    return X_train, Y_train, X_val, Y_val
+'''
+""" seccion de funciones auxiliares para el TP """
+
+def calculaCholesky(A, tol = 1e-10):
+    if not esSDP(A,tol):
+        return None
+    # verificamos que la matris sea simetrica definida positiva para calcular cholesky
+    L, D, _ = calculaLDV(A)
+    #Factorizacion Cholesky, A = R.Rt, R = L.(D**1/2)
+    n = D.shape[0]
     for i in range(n):
-        for j in range(n):
-            if T[i,j]<0:
-                return False
-    for j in range(n):
-        suma_columna = sum(T[:,j])
-        if np.abs(suma_columna - 1) > tol:
-            return False
-    return True
+        D[i,i] = (D[i,i])**0.5
+    R = multMat(L,D)
+    Rt = traspuesta(R)
 
-def es_markov_uniforme(T,thres=1e-6):
-    """
-    T una matriz cuadrada.
-    thres la tolerancia para asumir que una entrada es igual a cero.
-    Retorna True si T es una matriz de transición de Markov uniforme (entradas iguales a cero o iguales entre si en cada columna, y columnas que suman 1 dentro de la tolerancia), False en caso contrario.
-    """
-    if not es_markov(T,thres):
-        return False
-    # cada columna debe tener entradas iguales entre si o iguales a cero
-    m = T.shape[1]
+    return R, Rt
+
+
+# tenemos una funcion para resolver matrices triangulares multiplicadas por un vector
+# creamos una version que resuelva para matrices tambien
+
+def res_tri_matricial(A,B, inferior= True):
+    if esVacia(A):
+        return None
+    #chequeamos dimensiones
+    n = A.shape[0]
+    m = B.shape[1]
+    if B.shape[0] != n:
+        return None
+    #si B es un vector resolvemos como ya teniamos antes
+    if m == 1:
+        return res_tri(A,B,inferior= inferior)
+    X = np.zeros((n,m))
+    #iteramos res_tri para resolver la matriz
     for j in range(m):
-        non_zero = T[:,j][T[:,j] > thres]
-        # all close
-        close = all(np.abs(non_zero - non_zero[0]) < thres)
-        if not close:
-            return False
-    return True
-
-
-def esNucleo(A,S,tol=1e-5):
-    """
-    A una matriz m x n
-    S una matriz n x k
-    tol la tolerancia para asumir que un vector esta en el nucleo.
-    Retorna True si las columnas de S estan en el nucleo de A (es decir, A*S = 0. Esto no chequea si es todo el nucleo
-    """
-    for col in S.T:
-        res = A @ col
-        if not np.allclose(res,np.zeros(A.shape[0]), atol=tol):
-            return False
-    return True
-
-## TESTS
-# transiciones_al_azar_continuas
-# transiciones_al_azar_uniformes
-for i in range(1,100):
-    T = transiciones_al_azar_continuas(i)
-    assert es_markov(T), f"transiciones_al_azar_continuas fallo para n={i}"
+        X[:,j] = res_tri(A, B[:,j], inferior= inferior)
     
-    T = transiciones_al_azar_uniformes(i,0.3)
-    assert es_markov_uniforme(T), f"transiciones_al_azar_uniformes fallo para n={i}"
-    # Si no atajan casos borde, pueden fallar estos tests. Recuerden que suma de columnas DEBE ser 1, no valen columnas nulas.
-    T = transiciones_al_azar_uniformes(i,0.01)
-    assert es_markov_uniforme(T), f"transiciones_al_azar_uniformes fallo para n={i}"
-    T = transiciones_al_azar_uniformes(i,0.01)
-    assert es_markov_uniforme(T), f"transiciones_al_azar_uniformes fallo para n={i}"
-    
-# nucleo
-A = np.eye(3)
-S = nucleo(A)
-assert S.shape[0]==0, "nucleo fallo para matriz identidad"
-A[1,1] = 0
-S = nucleo(A)
-msg = "nucleo fallo para matriz con un cero en diagonal"
-assert esNucleo(A,S), msg
-assert S.shape==(3,1), msg
-assert abs(S[2,0])<1e-2, msg
-assert abs(S[0,0])<1e-2, msg
+    return X
 
-v = np.random.random(5)
-v = v / np.linalg.norm(v)
-H = np.eye(5) - np.outer(v, v)  # proyección ortogonal
-S = nucleo(H)
-msg = "nucleo fallo para matriz de proyeccion ortogonal"
-assert S.shape==(5,1), msg
-v_gen = S[:,0]
-v_gen = v_gen / np.linalg.norm(v_gen)
-assert np.allclose(v, v_gen) or np.allclose(v, -v_gen), msg
-
-# crea rala
-listado = [[0,17],[3,4],[0.5,0.25]]
-A_rala_dict, dims = crea_rala(listado,32,89)
-assert dims == (32,89), "crea_rala fallo en dimensiones"
-assert A_rala_dict[(0,3)] == 0.5, "crea_rala fallo"
-assert A_rala_dict[(17,4)] == 0.25, "crea_rala fallo"
-assert len(A_rala_dict) == 2, "crea_rala fallo en cantidad de elementos"
-
-listado = [[32,16,5],[3,4,7],[7,0.5,0.25]]
-A_rala_dict, dims = crea_rala(listado,50,50)
-assert dims == (50,50), "crea_rala fallo en dimensiones con tol"
-assert A_rala_dict.get((32,3)) == 7
-assert A_rala_dict[(16,4)] == 0.5
-assert A_rala_dict[(5,7)] == 0.25
-
-listado = [[1,2,3],[4,5,6],[1e-20,0.5,0.25]]
-A_rala_dict, dims = crea_rala(listado,10,10)
-assert dims == (10,10), "crea_rala fallo en dimensiones con tol"
-assert (1,4) not in A_rala_dict
-assert A_rala_dict[(2,5)] == 0.5
-assert A_rala_dict[(3,6)] == 0.25
-assert len(A_rala_dict) == 2
-
-# caso borde: lista vacia. Esto es una matriz de 0s
-listado = []
-A_rala_dict, dims = crea_rala(listado,10,10)
-assert dims == (10,10), "crea_rala fallo en dimensiones con lista vacia"
-assert len(A_rala_dict) == 0, "crea_rala fallo en cantidad de elementos con lista vacia"
-
-# multiplica rala vector
-listado = [[0,1,2],[0,1,2],[1,2,3]]
-A_rala = crea_rala(listado,3,3)
-v = np.random.random(3)
-v = v / np.linalg.norm(v)
-res = multiplica_rala_vector(A_rala,v)
-A = np.array([[1,0,0],[0,2,0],[0,0,3]])
-res_esperado = A @ v
-assert np.allclose(res,res_esperado), "multiplica_rala_vector fallo"
-
-A = np.random.random((5,5))
-A = A * (A > 0.5) 
-listado = [[],[],[]]
-for i in range(5):
-    for j in range(5):
-        listado[0].append(i)
-        listado[1].append(j)
-        listado[2].append(A[i,j])
-        
-A_rala = crea_rala(listado,5,5)
-v = np.random.random(5)
-assert np.allclose(multiplica_rala_vector(A_rala,v), A @ v)
-
-# Matrices al azar
-def genera_matriz_para_test(m,n=2,tam_nucleo=0):
-    if tam_nucleo == 0:
-        A = np.random.random((m,n))
+# Editamos la funcion del labo 1 para que pueda recibir un tol de parametro
+def matricesIgualesTP(A,B, tol):
+    if len(A) != len(B) or len(A[0]) != len(B[0]):
+        return False
     else:
-        A = np.random.random((m,tam_nucleo))
-        A = np.hstack([A,A])
-    return(A)
+        return errores(A, B, tol)  
 
-def test_svd_reducida_mn(A,tol=1e-15):
-    m,n = A.shape
-    hU,hS,hV = svd_reducida(A,tol=tol)
-    nU,nS,nVT = np.linalg.svd(A)
-    r = len(hS)+1
-    assert np.all(np.abs(np.abs(np.diag(hU.T @ nU))-1)<10**r*tol), 'Revisar calculo de hat U en ' + str((m,n))
-    assert np.all(np.abs(np.abs(np.diag(nVT @ hV))-1)<10**r*tol), 'Revisar calculo de hat V en ' + str((m,n))
-    assert len(hS) == len(nS[np.abs(nS)>tol]), 'Hay cantidades distintas de valores singulares en ' + str((m,n))
-    assert np.all(np.abs(hS-nS[np.abs(nS)>tol])<10**r*tol), 'Hay diferencias en los valores singulares en ' + str((m,n))
+'''def QR_con_GSTP(A, tol=1e-12):
+    """
+    Descomposición QR por Gram-Schmidt (forma reducida, válida para m < n).
+    A: matriz m x n
+    Devuelve Q (m x m), R (m x n).
+    """
+    m, n = A.shape
+    Q = np.zeros((m, n))
+    R = np.zeros((n, n))
 
-for m in [2,5,10,20]:
-    for n in [2,5,10,20]:
-        for _ in range(10):
-            A = genera_matriz_para_test(m,n)
-            test_svd_reducida_mn(A)
+    for j in range(n):
+        v = A[:, j].copy()
+        for i in range(j):
+            R[i, j] = dotProduct(Q[:, i], v)
+            v -= R[i, j] * Q[:, i]
+
+        normaV = norma(v, 2)
+        if normaV < tol: 
+            R[j, j] = 0.0
+            Q[:, j] = 0.0
+        else:
+            R[j, j] = normaV
+            Q[:, j] = v / normaV
+
+    return Q, R
+
+def QR_con_HHTP(A, tol=1e-12):
+    """
+    Descomposición QR por reflexiones de Householder (forma reducida).
+    Funciona aunque m < n.
+    Devuelve Q (m x m), R (m x n).
+    """
+    m, n = A.shape
+    if esVacia(A):
+        return None
+
+    R = A.copy().astype('float64')
+    Q = identidad(m)
+
+    for k in range(min(m, n)):
+        x = R[k:m, k]
+        norma_x = norma(x, 2)
+        if norma_x < tol:
+            continue
+
+        a = -signo(x[0]) * norma_x
+        e = identidad(len(x))[:, 0]
+        u = x - a * e
+        norma_u = norma(u, 2)
+
+        if norma_u > tol:
+            u = u / norma_u
+            Hk = identidad(m - k) - 2 * outerProduct(u, u)
+            H = identidad(m)
+            H[k:m, k:m] = Hk
+
+            R = multMat(H, R)
+            Q = multMat(Q, H)
+
+    return Q, R
+'''
+def QR_con_GSTP(A, tol=1e-12):
+    """
+    Descomposición QR por Gram-Schmidt para matrices rectangulares.
+    A: matriz m x n
+    Devuelve Q (m x r) y R (r x n) donde r = min(m, n)
+    """
+    m, n = A.shape
+    if esVacia(A):
+        return None, None
+    
+    r = min(m, n)
+    Q = np.zeros((m, r))
+    R = np.zeros((r, n))
+    
+    for j in range(r):
+        v = A[:, j].copy()
+        
+        # Ortogonalización respecto a las columnas anteriores
+        for i in range(j):
+            R[i, j] = dotProduct(Q[:, i], A[:, j])
+            # Usar vectorización en lugar de bucle interno
+            v = v - R[i, j] * Q[:, i]
+        
+        normaV = norma(v, 2)
+        if normaV < tol:
+            R[j, j] = 0.0
+            Q[:, j] = np.zeros(m)
+        else:
+            R[j, j] = normaV
+            Q[:, j] = v / normaV
+    
+    # Calcular elementos restantes de R
+    for j in range(r, n):
+        for i in range(r):
+            R[i, j] = dotProduct(Q[:, i], A[:, j])
+    
+    return Q, R
+
+def QR_con_HHTP(A, tol=1e-12):
+    """
+    Descomposición QR por Householder para matrices rectangulares.
+    A: matriz m x n
+    Devuelve Q (m x m) y R (m x n) para la descomposición completa
+    """
+    m, n = A.shape
+    if esVacia(A):
+        return None, None
+
+    R = A.copy().astype('float64')
+    Q = identidad(m)
+
+    # Solo necesitamos iterar hasta min(m, n)
+    for k in range(min(m, n)):
+        x = R[k:m, k]
+        norma_x = norma(x, 2)
+        if norma_x < tol:
+            continue
+
+        a = -signo(x[0]) * norma_x
+        e = identidad(len(x))[:, 0]
+        u = x - a * e
+        norma_u = norma(u, 2)
+
+        if norma_u > tol:
+            u = u / norma_u
+            Hk = identidad(m - k) - 2 * outerProduct(u, u)
+            H = identidad(m)
+            H[k:m, k:m] = Hk
+
+            R = multMat(H, R)
+            Q = multMat(Q, H)
+
+    return Q, R
 
 
-# Matrices con nucleo
+# asumimos matriz rectangular de rango fila completo
+def pinvEcuacionesNormales(X,L,Y):
 
-m = 12
-for tam_nucleo in [2,4,6]:
-    for _ in range(10):
-        A = genera_matriz_para_test(m,tam_nucleo=tam_nucleo)
-        test_svd_reducida_mn(A)
+    Lt = traspuesta(L)
+    Z = res_tri_matricial(L, X, inferior= True)
+    Vt = res_tri_matricial(Lt, Z, inferior= False)  
+    V = traspuesta(Vt)     
+    W = multMat(Y,V)
+# pense que habia que usar las pseudoinversa pero parece que no
+    return W
 
-# Tamaños de las reducidas
-A = np.random.random((8,6))
-for k in [1,3,5]:
-    hU,hS,hV = svd_reducida(A,k=k)
-    assert hU.shape[0] == A.shape[0], 'Dimensiones de hU incorrectas (caso a)'
-    assert hV.shape[0] == A.shape[1], 'Dimensiones de hV incorrectas(caso a)'
-    assert hU.shape[1] == k, 'Dimensiones de hU incorrectas (caso a)'
-    assert hV.shape[1] == k, 'Dimensiones de hV incorrectas(caso a)'
-    assert len(hS) == k, 'Tamaño de hS incorrecto'
+
+
+#calculamos la pseudo inversa con la descomposicion de vs
+def pinvSVD(U, S, V, Y):
+
+    r = len(S)
+    pS = np.zeros((r,r))
+    for i in range(r):
+        if abs(S[i]) > 1e-15:
+            pS[i,i] = 1.0 / S[i]
+
+    Ut = traspuesta(U)
+    pSUt = multMat(pS,Ut)
+    pX = multMat(V, pSUt)
+
+    W = multMat(Y,pX)
+
+    return W
+
+def pinvHouseHolder (Q, R, Y):
+    
+    #CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt(sist de eqs)
+    Qt = traspuesta (Q)
+    pXt = res_tri_matricial (R, Qt, inferior = False) #False xq R triangular superior
+    pX = traspuesta (pXt)
+    
+    # CALCULO W = Y pX
+    W = multMat (Y, pX)
+    
+    return W
+
+def pinvGramSchmidt (Q, R, Y):
+    
+    #CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt(sist de eqs)
+    Qt = traspuesta (Q)
+    pXt = res_tri_matricial (R, Qt, inferior = False) #False xq R triangular superior
+    pX = traspuesta (pXt)
+    
+    # CALCULO W = Y pX
+    W = multMat (Y, pX)
+    
+    return W
+
+def esPseudoInversa(X, pX, tol= 1e-8):
+    #verifico que no sean nulas
+    if esVacia(X) or esVacia(pX):
+        return False
+    #para que sea pseudo inversa debe cumplir las 4 condiciones
+    pXX = multMat(pX,X)
+    XpXX = multMat(X, pXX)
+    if not matricesIgualesTP(X, XpXX, tol):
+        return False
+    
+    XpX = multMat(X,pX)
+    pXXpX = multMat(pX,XpX)
+    if not matricesIgualesTP(pXXpX,pX, tol):
+        return False
+    
+    XpXt = traspuesta(XpX)
+    if not matricesIgualesTP(XpXt, XpX, tol):
+        return False
+    
+    pXXt = traspuesta(pXX)
+    if not matricesIgualesTP(pXXt, pXX, tol):
+        return False
+    
+    return True
+
+
+'''"""calculo de variables"""
+print("calculamos variables")
+X_train, Y_train, X_val, Y_val = cargarDataset(carpeta)
+print("variables conseguidas de carpeta")
+X_trainT = traspuesta(X_train)
+print("transpuesta conseguida")
+X_trainX_trainT = multMat(X_train,X_trainT)
+print("XXT conseguida")
+L, _ = calculaCholesky(X_trainX_trainT)
+print("cholesky calculada")
+
+np.savez_compressed('datos_entrenamientoHastaCholesky.npz',
+                   X_train=X_train,
+                   Y_train=Y_train, 
+                   X_val=X_val,
+                   Y_val=Y_val,
+                   L=L)
+
+print("Variables guardadas en 'datos_entrenamientoHastaCholesky.npz'")
+'''
+
+def cargarDataset(carpeta, subset_size=None):
+    # ubicados los archivos usando os
+    ruta_train_cats = os.path.join(carpeta, 'train', 'cats', 'efficientnet_b3_embeddings.npy')
+    ruta_train_dogs = os.path.join(carpeta, 'train', 'dogs', 'efficientnet_b3_embeddings.npy')
+    ruta_val_cats = os.path.join(carpeta, 'val', 'cats', 'efficientnet_b3_embeddings.npy')
+    ruta_val_dogs = os.path.join(carpeta, 'val', 'dogs', 'efficientnet_b3_embeddings.npy')
+
+    # cargamos los archivos usando np.load
+    train_cats = np.load(ruta_train_cats)
+    train_dogs = np.load(ruta_train_dogs)
+    val_cats = np.load(ruta_val_cats)
+    val_dogs = np.load(ruta_val_dogs)
+
+    # Si se especifica un tamaño de subconjunto, tomamos solo una parte
+    if subset_size is not None:
+        # Para entrenamiento: tomamos subset_size de gatos y subset_size de perros
+        train_cats = train_cats[:, :subset_size]
+        train_dogs = train_dogs[:, :subset_size]
+        
+        # Para validación: tomamos subset_size de gatos y subset_size de perros
+        val_size = min(subset_size, val_cats.shape[1], val_dogs.shape[1])
+        val_cats = val_cats[:, :val_size]
+        val_dogs = val_dogs[:, :val_size]
+
+    # concatenamos para crear las variables
+    X_train = np.hstack([train_cats, train_dogs])
+    X_val = np.hstack([val_cats, val_dogs])
+
+    # creamos la etiqueta de entrenamiento
+    Y_train_gatos = np.zeros((2, train_cats.shape[1]))
+    Y_train_gatos[0,:] = 1
+
+    Y_train_perros = np.zeros((2, train_dogs.shape[1]))
+    Y_train_perros[1,:] = 1
+
+    Y_train = np.hstack([Y_train_gatos, Y_train_perros])
+
+    # creamos la etiqueta de validacion
+    Y_val_gatos = np.zeros((2, val_cats.shape[1]))
+    Y_val_gatos[0,:] = 1
+
+    Y_val_perros = np.zeros((2, val_dogs.shape[1]))
+    Y_val_perros[1,:] = 1
+
+    Y_val = np.hstack([Y_val_gatos, Y_val_perros])
+
+    return X_train, Y_train, X_val, Y_val
+
+# Para pruebas rápidas con solo 50 ejemplos por categoría
+# Para pruebas rápidas
+X_train_small, Y_train_small, X_val_small, Y_val_small = cargarDataset(carpeta, subset_size=100)
+
+print(f"X_train shape: {X_train_small.shape}")  # (1536, 200)
+print(f"X_val shape: {X_val_small.shape}")      # (1536, 200)
+
+X_train_smallT = traspuesta(X_train_small)
+print(f"Dimensiones de X_train_smallT: {X_train_smallT.shape}")  # (200, 1536)
+
+# Probar QR corregido
+print("=== Gram-Schmidt Corregido ===")
+QG, RG = QR_con_GSTP(X_train_smallT)
+print(f"Q shape: {QG.shape}")  # (200, 200)
+print(f"R shape: {RG.shape}")  # (200, 1536)
+
+print("\n=== Householder Corregido ===")
+QH, RH = QR_con_HHTP(X_train_smallT)
+print(f"Q shape: {QH.shape}")  # (200, 200)
+print(f"R shape: {RH.shape}")  # (200, 1536)
+
+# Probar pseudo-inversas
+print("\n=== Probando pseudo-inversas ===")
+W_gs = pinvGramSchmidt(QG, RG, Y_train_small)
+W_hh = pinvHouseHolder(QH, RH, Y_train_small)
+
+print(f"W Gram-Schmidt shape: {W_gs.shape}")  # (2, 1536)
+print(f"W Householder shape: {W_hh.shape}")   # (2, 1536)
