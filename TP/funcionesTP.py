@@ -61,24 +61,50 @@ def calculaCholesky(A, tol = 1e-10):
 
     return R, Rt
 
+
 # tenemos una funcion para resolver matrices triangulares multiplicadas por un vector
 # creamos una version que resuelva para matrices tambien
 
-def res_tri_matricial(A,B, inferior= True):
-    if esVacia(A):
+def res_tri_matricial(A, B, inferior=True):
+    """
+    Versión para matrices triangulares rectangulares
+    A: matriz triangular (m x n)
+    B: matriz (m x p)  
+    Devuelve X: matriz (n x p)
+    """
+    if esVacia(A) or esVacia(B):
         return None
-    #chequeamos dimensiones
-    n = A.shape[0]
-    m = B.shape[1]
-    if B.shape[0] != n:
+    
+    m, n = A.shape
+    p = B.shape[1]
+    
+    if B.shape[0] != m:
         return None
-    #si B es un vector resolvemos como ya teniamos antes
-    if m == 1:
-        return res_tri(A,B,inferior= inferior)
-    X = np.zeros((n,m))
-    #iteramos res_tri para resolver la matriz
-    for j in range(m):
-        X[:,j] = res_tri(A, B[:,j], inferior= inferior)
+    
+    X = np.zeros((n, p))
+    
+    if inferior:
+        # Triangular inferior
+        for i in range(min(m, n)):
+            for j in range(p):
+                suma = 0.0
+                for k in range(i):
+                    suma += A[i, k] * X[k, j]
+                if abs(A[i, i]) < 1e-15:
+                    X[i, j] = 0.0
+                else:
+                    X[i, j] = (B[i, j] - suma) / A[i, i]
+    else:
+        # Triangular superior
+        for i in range(min(m, n)-1, -1, -1):
+            for j in range(p):
+                suma = 0.0
+                for k in range(i+1, min(m, n)):
+                    suma += A[i, k] * X[k, j]
+                if abs(A[i, i]) < 1e-15:
+                    X[i, j] = 0.0
+                else:
+                    X[i, j] = (B[i, j] - suma) / A[i, i]
     
     return X
 
@@ -89,47 +115,81 @@ def matricesIgualesTP(A,B, tol):
     else:
         return errores(A, B, tol)  
 
-def QR_con_GSTP(A,tol=1e-12):
+def QR_con_GSTP(A, tol=1e-12):
+    """
+    Descomposición QR por Gram-Schmidt para matrices rectangulares.
+    A: matriz m x n
+    Devuelve Q (m x r) y R (r x n) donde r = min(m, n)
+    """
     m, n = A.shape
     if esVacia(A):
-        return None
-    Q = np.zeros((m,n))
-    R = np.zeros((n,n))
-
-    for j in range(n):
+        return None, None
+    
+    r = min(m, n)
+    Q = np.zeros((m, r))
+    R = np.zeros((r, n))
+    
+    for j in range(r):
         v = A[:, j].copy()
+        
+        # Ortogonalización respecto a las columnas anteriores
         for i in range(j):
             R[i, j] = dotProduct(Q[:, i], A[:, j])
-            for k in range(m):
-                v[k] -= R[i, j] * Q[k, i]
-        normaV = norma(v, 2)
+            # Usar vectorización en lugar de bucle interno
+            v = v - R[i, j] * Q[:, i]
         
+        normaV = norma(v, 2)
         if normaV < tol:
-            R[j, j] = 0
-            Q[:, j] = 0
+            R[j, j] = 0.0
+            Q[:, j] = np.zeros(m)
         else:
             R[j, j] = normaV
-            for k in range(n):
-                Q[k, j] = v[k] / normaV
+            Q[:, j] = v / normaV
+    
+    # Calcular elementos restantes de R
+    for j in range(r, n):
+        for i in range(r):
+            R[i, j] = dotProduct(Q[:, i], A[:, j])
     
     return Q, R
 
-"""calculo de variables"""
-print("calculamos variables")
-X_train, Y_train, X_val, Y_val = cargarDataset(carpeta)
-print("variables conseguidas de carpeta")
-X_trainT = traspuesta(X_train)
-print("transpuesta conseguida")
-X_trainX_trainT = multMat(X_train,X_trainT)
-print("XXT conseguida")
-L, _ = calculaCholesky(X_trainX_trainT)
-print("cholesky calculada")
-U, S, V = svd_reducida(X_train)
-print("USV calculada")
-QH, RH = QR_con_HH(X_trainT)
-print("QR HH ")
-QG, RG = QR_con_GSTP(X_trainT)
-print("QR GS")
+def QR_con_HHTP(A, tol=1e-12):
+    """
+    Descomposición QR por Householder para matrices rectangulares.
+    A: matriz m x n
+    Devuelve Q (m x m) y R (m x n) para la descomposición completa
+    """
+    m, n = A.shape
+    if esVacia(A):
+        return None, None
+
+    R = A.copy().astype('float64')
+    Q = identidad(m)
+
+    # Solo necesitamos iterar hasta min(m, n)
+    for k in range(min(m, n)):
+        x = R[k:m, k]
+        norma_x = norma(x, 2)
+        if norma_x < tol:
+            continue
+
+        a = -signo(x[0]) * norma_x
+        e = identidad(len(x))[:, 0]
+        u = x - a * e
+        norma_u = norma(u, 2)
+
+        if norma_u > tol:
+            u = u / norma_u
+            Hk = identidad(m - k) - 2 * outerProduct(u, u)
+            H = identidad(m)
+            H[k:m, k:m] = Hk
+
+            R = multMat(H, R)
+            Q = multMat(Q, H)
+
+    return Q, R
+
+
 # asumimos matriz rectangular de rango fila completo
 def pinvEcuacionesNormales(X,L,Y):
 
@@ -142,8 +202,7 @@ def pinvEcuacionesNormales(X,L,Y):
     return W
 
 
-#lo mejor que pude interpretar del eununciado, pregunte en discord pero nada
-#o sea no debe ser asi porque es muy pavo sino, pero bue
+
 #calculamos la pseudo inversa con la descomposicion de vs
 def pinvSVD(U, S, V, Y):
 
@@ -161,27 +220,36 @@ def pinvSVD(U, S, V, Y):
 
     return W
 
-def pinvHouseHolder (Q, R, Y):
+def pinvHouseHolder(Q, R, Y):
+    """
+    Calcula W usando la descomposición QR de xt
+    Q, R, Y
+    Devuelve W
+    """
+    # CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt 
+    Qt = traspuesta(Q)  
     
-    #CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt(sist de eqs)
-    Qt = traspuesta (Q)
-    pXt = res_tri_matricial (R, Qt, inferior = False) #False xq R triangular superior
-    pX = traspuesta (pXt)
+    # Resolver R pXt = Qt para pXt
+    pXt = res_tri_matricial(R, Qt, inferior=False)  # (1536, 200)
+    
+    # pX = traspuesta(pXt) 
+    pX = traspuesta(pXt)
     
     # CALCULO W = Y pX
-    W = multMat (Y, pX)
+    W = multMat(Y, pX)  
     
     return W
 
-def pinvGramSchmidt (Q, R, Y):
-    
-    #CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt(sist de eqs)
-    Qt = traspuesta (Q)
-    pXt = res_tri_matricial (R, Qt, inferior = False) #False xq R triangular superior
-    pX = traspuesta (pXt)
-    
-    # CALCULO W = Y pX
-    W = multMat (Y, pX)
+def pinvGramSchmidt(Q, R, Y):
+    """
+    Calcula W usando la descomposición QR de xt
+    Q, R, Y
+    Devuelve W
+    """
+    Qt = traspuesta(Q)
+    pXt = res_tri_matricial(R, Qt, inferior=False)
+    pX = traspuesta(pXt)
+    W = multMat(Y, pX)
     
     return W
 
@@ -209,20 +277,5 @@ def esPseudoInversa(X, pX, tol= 1e-8):
         return False
     
     return True
-    
 
-np.savez_compressed('datos_entrenamiento.npz',
-                   X_train=X_train,
-                   Y_train=Y_train, 
-                   X_val=X_val,
-                   Y_val=Y_val,
-                   L=L,
-                   U=U,
-                   S=S,
-                   V=V,
-                   QH=QH,
-                   RH=RH,
-                   QG=QG,
-                   RG=RG)
 
-print("Variables guardadas en 'datos_entrenamiento.npz'")
