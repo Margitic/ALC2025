@@ -678,24 +678,39 @@ def esSDP(A, atol=1e-10):
 " labo 5 "
 
 def QR_con_GS(A,tol=1e-12):
-    m = len(A)
+    """
+    Parámetros:
+    A: matriz de n x n
+    tol: la tolerancia con la que se filtran elementos nulos en R
+    Retorna: matrices Q (ortogonal) y R (triangular superior) calculadas con Gram Schmidt. 
+            Si la matriz A no es de n x n, devuelve None
+    """
+    m = len(A)  
     n = len(A[0])
+
+    # chequeamos que A sea cuadrada y no vacía
     if m != n or esVacia(A):
         return None
+    # creamos matrices Q y R con las dimensiones de A
     Q = np.zeros((n,n))
     R = np.zeros((n,n))
-
-    for j in range(n):
-        v = A[:, j].copy()
-        for i in range(j):
-            R[i, j] = dotProduct(Q[:, i], A[:, j])
+    
+    for j in range(n):                     
+        v = A[:, j].copy()                 # en v guardamos la columna j de A y la ortogonalizamos
+        for i in range(j):                 # restamos las proyecciones sobre las columnas anteriores de Q
+            R[i, j] = dotProduct(Q[:, i], A[:, j])            # cuánto se proyecta v sobre Q[:,i]
             for k in range(n):
-                v[k] -= R[i, j] * Q[k, i]
-        normaV = norma(v, 2)
+                v[k] -= R[i, j] * Q[k, i]                     # restamos esa proyección de v
+
+        normaV = norma(v, 2)                                  # calculamos la norma de v
         
+        ### si la normaV < tol es columna ld (CHEQUEAR lo de devolver matrices nxr y n_ops etc)
+        # pq si hay caso ld está mal que haya col de ceros en una ortogonal ¿?
+        # se supone que trabajamos en rango completo anywayss 
         if normaV < tol:
             R[j, j] = 0
             Q[:, j] = 0
+        # columnas li: en R guardamos la norma y normalizamos cada columna de Q
         else:
             R[j, j] = normaV
             for k in range(n):
@@ -706,44 +721,59 @@ def QR_con_GS(A,tol=1e-12):
 
 def QR_con_HH(A,tol=1e-12):
     """
-    A una matriz de m x n (m>=n)
-    tol la tolerancia con la que se filtran elementos nulos en R
-    retorna matrices Q y R calculadas con reflexiones de Householder
-    Si la matriz A no cumple m>=n, debe retornar None
+    Parámetros:
+    A: una matriz de m x n (m>=n)
+    tol: la tolerancia con la que se filtran elementos nulos en R
+    Retorna: matrices Q y R calculadas con reflexiones de Householder.
+             Si la matriz A no cumple m>=n, debe retornar None
     """
     m, n = A.shape
-
+    # chequeamos que A tenga más o igual filas que columnas
     if m < n or esVacia(A):
       return None
 
+    # inicializamos variables
     R = A.copy().astype('float64')
     Q = identidad(m)
 
+    # para cada columna k, creamos una reflexión de Householder
     for k in range(n):
       x = R[k:m, k]
-      norma_x = norma(x, 2)
+      norma_x = norma(x, 2)                       # calculamos la norma 2 de x
 
+      # si la norma es menor a la tolerancia, la salteamos
       if norma_x < tol:
         continue
-
-      a = -signo(x[0])*norma_x                 # vector de HH u
-      e = identidad(len(x))[:,0]
+    
+      # calculamos el vector de reflexión u 
+      a = -signo(x[0])*norma_x                     # signo opuesto para evitar cancelación catastrófica
+      e = identidad(len(x))[:,0]                   # vector canónico e1
       u = x - a * e
       norma_u = norma(u, 2)
-
+      
       if norma_u > tol:
-        u = u / norma_u
-        Hk = identidad(m-k) - 2*outerProduct(u, u)
-        H = identidad(m)
+        u = u / norma_u                             #normalizamos u
+        Hk = identidad(m-k) - 2*outerProduct(u, u)  # creamos Hk matriz de Householder para la submatriz
+        H = identidad(m)                            # matriz de Householder completa
         H[k:m, k:m] = Hk
 
+        #aplicamos la transformación a R y Q
         R = multMat(H, R)
-        Q = multMat(Q, H)  #como H es HH es simétrica por lo tanto H = H^t
+        Q = multMat(Q, H)                           #como H es HH es simétrica por lo tanto H = H^t
 
     return Q, R
 
 
 def calculaQR(A, metodo='RH', tol=1e-12):
+    """
+    Parámetros:
+    A: una matriz de n x n
+    tol:la tolerancia con la que se filtran elementos nulos en R
+    metodo = [ 'RH', 'GS'] para realizar la factorización
+
+    Retorna: matrices Q y R calculadas con el metodo correcto.
+             Si el metodo no esta entre las opciones , retorna None
+    """
     if metodo == 'GS':
         return QR_con_GS(A, tol)
     elif metodo == 'RH':
@@ -754,110 +784,179 @@ def calculaQR(A, metodo='RH', tol=1e-12):
 " labo 6 "
 
 def tl(A,tol, v):
+    """
+    Parámetros:
+    A: matriz n x n
+    tol: tolerancia para considerar si la norma es cero 
+    v: vector
+    Retorna:
+    res: Av normalizado (si norma > tol) o vector nulo (si norma <= tol)
+    """
     res = None
     w = multMatVec(A,v)
+    # calculamos norma de Av
     norma_w = norma(w, 2)
 
+    # si es mayor a la tolerancia lo normalizamos, sino res es vector nulo
     if norma_w > tol:
         res = w / norma_w
     else:
-        res = np.array([0.0]*len(w)) # esto sería un vector nulo ¿?
+        res = np.array([0.0]*len(w)) 
 
     return res
 
-def metpot2k (A, tol =1e-15,K=1000) : # matrices cuadradas
-    if esVacia(A):
+def metpot2k (A, tol =1e-15,K=1000) : 
+    """
+    Parámetros:
+    A: matriz de n x n
+    tol: la tolerancia en la diferencia entre un paso y el siguiente de la estimacion del autovector .
+    K :número máximo de iteraciones a realizarse.
+
+    Retorna: vector v, autovalor lambda_ y numero de iteracion realizadas k
+    """
+    n,m = A.shape
+    # chequeamos dimensiones
+    if esVacia(A) or n != m:          
         return None
     n = A.shape[0]
-    v = np.random.randn(n)
-    w = tl(A,tol, tl(A, tol, v))
-    e = dotProduct(w, v)                                      #mide convergencia (e ~ 1 si w y v tienen la misma dirección)
+    v = np.random.randn(n)                    # generamos vector incial aleatorio
+    w = tl(A,tol, tl(A, tol, v))              # aplicamos dos veces la transformacion lineal
+    e = dotProduct(w, v)                      # medimos convergencia (e ≈ 1 si w y v tienen la misma dirección)         
     k = 0
 
+    # iteramos hasta que la dirección del autovector converja o lleguemos al máximo
     while np.abs(e - 1) > tol and k < K:
-        v = w
-        w = tl(A,tol, tl(A, tol, v))
+        v = w                                 # actualizamos el vector anterior
+        w = tl(A,tol, tl(A, tol, v))          # aplicamos A^2 nuevamente
         e = dotProduct(w, v)
         k += 1
+    
+    # calculamos el autovalor dominante
+    lambda_ = dotProduct(w, multMatVec(A, w))    
 
-    lambda_ = dotProduct(w, multMatVec(A, w))                         # autovalor dominante
-
-    return w , lambda_, k                                            #no se si se devuelve v o w ...
+    return w , lambda_, k                                           
 
 def diagRH (A, tol=1e-15,K=1000) :
+    """
+    Parámetros:
+    A: matriz simetrica de n x n
+    tol: tolerancia en la diferencia entre un paso y el siguiente de la estimacion del autovector .
+    K: número máximo de iteraciones a realizarse
+
+    Retorna: matriz de autovectores S y matriz de autovalores D, tal que A = S D St
+             Si la matriz A no es simetrica , devuelve None
+    """
     if esVacia(A):
         return None, None
     n = A.shape[0]
 
     if not(esSimetrica(A,tol)):
-        return None
-
+        return None, None
+    
+    # obtenemos el autovalor dominante y su autovector asociado
     v1, lambda1, _ = metpot2k(A, tol, K)
-    e1 = identidad(len(v1))[:,0]
+    e1 = identidad(len(v1))[:,0]                # vector canónico e1
 
+    # construimos Hv1 reflexión de Householder que alinea v1 con e1.
+    # si la norma 2 de e1-v1 es menor a la tolerancia no se necesita reflexión.
     if norma(e1-v1, 2) > tol:
-        Hv1 = identidad(n) - (2*outerProduct(e1-v1, e1 -v1))/ norma(e1-v1, 2) ** 2
+        Hv1 = identidad(n) - (2*outerProduct(e1-v1, e1 -v1))/ norma(e1-v1, 2) ** 2 
     else:
-        Hv1 = identidad(n)                        # no se necesita reflexión al parecer ¿?
-
-    if n == 2:                                  # caso base
+        Hv1 = identidad(n)                        
+    
+    # caso base
+    if n == 2:                                 
         S = Hv1
-        D = multMat(Hv1, multMat(A, Hv1))       # pues H es simetrica al ser HH =>  H = H^t
+        D = multMat(Hv1, multMat(A, Hv1))       # aplicamos Hv1 (como es simétrica al ser HH : Hv1 = Hv1^t)
 
     else:
-
+    # paso recursivo
         B = multMat(Hv1, multMat(A, Hv1))
-        C = B[1:n, 1:n]
+        C = B[1:n, 1:n]                         # submatriz (n-1) x (n-1) 
         filas = C.shape[0]
-        for i in range(filas):                  #esto elimina errores de redondeo que nos hacia perder matrices simetricas
+        for i in range(filas):                  # elimina errores de redondeo para no perder la simetría
             for j in range(i+1, filas):
               v = 0.5 * (C[i, j] + C[j, i])
               C[i, j] = v
               C[j, i] = v
-        S_tilde, D_tilde = diagRH(C, tol, K)
-
+        S_tilde, D_tilde = diagRH(C, tol, K)    # diagonalizamos C
+        
+        # juntamos los resultados para obtener D y S 
         D = np.zeros((n, n))
         D[0, 0] = lambda1
         D[1:, 1:] = D_tilde
 
         aux = identidad(n)
         aux[1:, 1:] = S_tilde
-        S = multMat(Hv1, aux)
+        S = multMat(Hv1, aux)                   # aplicamos transformación de Householder
 
 
     return S, D
 
-
-
 " labo 7"
 
 def transiciones_al_azar_continuas(n):
-    A = np.random.rand(n,n)
+    """
+    Parámetros:
+    n:cantidad de filas (columnas) de la matriz de transición.
+
+    Retorna: matriz T de n x n normalizada por columnas, y con entradas al azar en el intervalo [0,1]
+    """
+    # creamos matriz con entradas entre 0 y 1
+    T = np.random.rand(n,n)
+
+    # normalizamos cada columna dividiendo por la suma total de sus elementos
     for j in range(n):
-        c = A[:,j]
-        A[:,j] = c / c.sum()
-    return A
+        c = T[:,j]
+        T[:,j] = c / c.sum()
+    return T
 
 def transiciones_al_azar_uniformes(n,thres):
-    A = np.random.rand(n,n)
-    mask = A < thres
-    A = np.where(mask,1.0,0.0)
+    """
+    Parámetros:
+    n: cantidad de filas (columnas) de la matriz de transición
+    thres: probabilidad de que una entrada sea distinta de cero.
+
+    Retorna: matriz T de n x n normalizada por columnas. El elemento i,j es distinto de cero si el nro generado
+    al azar para i,j es menor o igual a thres. Todos los elementos de la columna j son iguales (a 1 sobre el nro 
+    de elementos distintos de cero en la columna).
+    """
+    # creamos matriz aleatoria n×n con valores entre 0 y 1
+    T = np.random.rand(n,n)
+    ### máscara booleana: True donde el valor aleatorio < thres ( sería <= no?? )
+    mask = T < thres
+    # 1.0 donde mask=True y 0.0 donde mask=False
+    T = np.where(mask,1.0,0.0)
+    # normalizamos las columnas
     for j in range(n):
-        c = A[:,j].sum()
-        if c > 0:
-            A[:,j] = A[:,j] / c
-        else:
-            A[:,j] = 1.0 / n
-    return A
+        c = T[:,j].sum()
+        if c > 0:                                # si hay elementos no nulos, distribuimos 
+            T[:,j] = T[:,j] / c
+        else:                                    # si toda la columna suma cero
+            T[:,j] = 1.0 / n                   
+    return T
 
 def nucleo(A,tol=1e-15):
+    """
+    Calcula el núcleo de la matriz A diagonalizando At@A , usando el método diagRH. El núcleo corresponde a los
+    autovectores de autovalor con modulo<= tol .
+
+    Parámetros:
+    A: matriz de m x n
+    tol: tolerancia para asumir que un vector esta en el núcleo.
+
+    Retorna:los autovectores como una matriz de n x k, con k el numero de autovectores en el núcleo.
+    """
     if esVacia(A):
         return None
     T = traspuesta(A)
+
+    #calculamos ATA porque al ser una matriz simétrica podemos calcular sus avecs y avals con diagRH
     ATA = multMat(T,A)
     avecs, avals = diagRH(ATA)
-
-    indice_nucleo = []                 # busco en que indice estan los avec con aval de modulo < tol
+    
+    # identificamos autovectores asociados a autovalores cercanos a cero
+    indice_nucleo = []                 
     for i in range(avals.shape[0]):
         lambda_i = avals[i,i]
         if np.abs(lambda_i) < tol:
@@ -865,38 +964,63 @@ def nucleo(A,tol=1e-15):
 
     n = A.shape[1]
     k = len(indice_nucleo)
-
+    
+    # si no hay ningún autovector en el núcleo devolvemos el vector nulo
     if k == 0:
-        Nucleo = np.zeros((0,n))   # o vacío idk
+        Nucleo = np.zeros((0,n))   
     else:
         Nucleo = np.zeros((n,k))
-
-    for i, indice_Avec in enumerate(indice_nucleo):  #cada columna de nucleo es el avec que le corresponde a cada índice
+    
+    # cada columna i de la matriz Núcleo es el autovector que le corresponde a indice_nucleo[i]
+    for i, indice_Avec in enumerate(indice_nucleo): 
         Nucleo[:, i] = avecs[:, indice_Avec]
 
     return Nucleo
 
 def crea_rala(listado,m_filas,n_columnas,tol=1e-15):
+    """
+    Parámetros:
+    listado: lista con [filas, columnas, valores] donde:
+             - listado[0]: lista de índices de fila i
+             - listado[1]: lista de índices de columna j  
+             - listado[2]: lista de valores A[i,j]
+             Idealmente, el listado debe incluir únicamente posiciones correspondientes a valores distintos de cero.
+    m_filas: cant de filas de A
+    n_columnas: cant de columnas de A
+    tol: tolerancia para filtrar elementos
+
+    Retorna una lista con:
+    rala: Diccionario {(i , j):A ij} que representa los elementos no nulos de la matriz A. Los elementos con 
+    módulo menor a tol deben descartarse por default.
+    Tupla (m filas ,n columnas) que permita conocer las dimensiones de la matriz.
+    """
     rala = {}
     if len(listado) ==0:
         return rala, (m_filas,n_columnas)
+    # recorremos los elementos del listado
     for indice in range(len(listado[2])):
        i = listado[0][indice]
        j = listado[1][indice]
        valor = listado[2][indice]
-
+       # solo guardamos en el diccionario los elementos con módulo mayor a tol
        if abs(valor) > tol:
           rala[(i,j)] = valor
     
     return rala, (m_filas, n_columnas)
 
-
 def multiplica_rala_vector(A,v):
+    """
+    Parámetros: matriz rala creada con crea rala y un vector v.
+
+    Retorna: vector w resultado de multiplicar A con v
+    """
     diccionario, (m, n) = A
+    # creamos vector w
     w = np.zeros(m)
+    # chequeamos compatibilidad de dimensiones
     if n != len(v):
        return None
-
+    # multiplicamos cada valor (A[i,j]) del diccionario por v[j]
     for (i, j), value in diccionario.items():
             w[i] += value * v[j]
     return w
