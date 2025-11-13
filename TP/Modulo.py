@@ -677,7 +677,7 @@ def esSDP(A, atol=1e-10):
 
 " labo 5 "
 
-def QR_con_GS(A,tol=1e-12,retorna_nops=False):
+def QR_con_GS(A,tol=1e-12):
     m = len(A)
     n = len(A[0])
     if m != n or esVacia(A):

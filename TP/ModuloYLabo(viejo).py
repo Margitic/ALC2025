@@ -196,7 +196,7 @@ def trans_afin(v,theta,s,b):
 
 def norma(x,p):
     if vecVacio(x):
-        return 0 #No se que devolver cuando es vacio :)
+        return None #No se que devolver cuando es vacio :)
     res = 0
     if p == 'inf':
         return max(modulo(x))
