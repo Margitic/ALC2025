@@ -3,20 +3,6 @@ import numpy as np
 
 "Funciones auxiliares"
 
-def fila(A, r):  # borrar 
-    _, c = A.shape
-    v = np.array([0 for _ in range(c)])
-    for i in range(c):
-        v[i] = A[r][i]
-    return v
-
-def columna(A, c): # borrar
-    r, _ = A.shape
-    v = np.array([0 for _ in range(r)])
-    for i in range(r):
-        v[i] = A[i][c]
-    return v
-
 def esVacia (A):
     """
     Parámetros:
