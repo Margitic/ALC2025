@@ -685,8 +685,7 @@ def QR_con_GS(A,tol=1e-12):
     Retorna: matrices Q (ortogonal) y R (triangular superior) calculadas con Gram Schmidt. 
             Si la matriz A no es de n x n, devuelve None
     """
-    m = len(A)  
-    n = len(A[0])
+    m, n = A.shape
 
     # chequeamos que A sea cuadrada y no vacía
     if m != n or esVacia(A):
