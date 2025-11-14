@@ -49,7 +49,8 @@ def analisis_MDC(M):  # solo para ir guardando las cosas que hay que analizar cr
     precision_perros = TN / (TN + FN)            # cuantos de las pred eran realmente perros
     reconocimiento_gatos = TP / (TP + FN)        # cant de gatos reales que identificamos
     reconocimiento_perros = TN / (TN + FP)       # cant de perros reales que identificamos
-    
+    # hay que chequear la división por cero i guess
+
     return accuracy, precision_gatos, precision_perros, reconocimiento_gatos, reconocimiento_perros
     
     # cuando tengamos las matrices de confusion de los 4 métodos, habría que ver cual tiene mejor accuracy, si alguno
