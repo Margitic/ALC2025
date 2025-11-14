@@ -186,11 +186,17 @@ def pinvHouseHolder(Q, R, Y):
     Q, R, Y
     Devuelve W
     """
+    m, n = R.shape  
+    rango = min(m, n)  
+    
+    #supuestamente se sacan las ultimas filas de R pq son 0s y las primeras columnas de Q son las necesarias
+    R1 = R[:rango, :] 
+    Q1 = Q[:, :rango]  
     # CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt 
-    Qt = traspuesta(Q)  
+    Q1t = traspuesta(Q1)  
     
     # Resolver R pXt = Qt para pXt
-    pXt = res_tri_matricial(R, Qt, inferior=False)  # (1536, 200)
+    pXt = res_tri_matricial(R, Q1t, inferior=False)  # (1536, 200)
     
     # pX = traspuesta(pXt) 
     pX = traspuesta(pXt)
