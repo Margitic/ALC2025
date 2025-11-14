@@ -115,78 +115,38 @@ def matricesIgualesTP(A,B, tol):
     else:
         return errores(A, B, tol)  
 
-def QR_con_GSTP(A, tol=1e-12):
+def QR_con_GSTP(A,tol=1e-12):
     """
-    Descomposición QR por Gram-Schmidt para matrices rectangulares.
-    A: matriz m x n
-    Devuelve Q (m x r) y R (r x n) donde r = min(m, n)
+    Parámetros:
+    A: matriz de m x n con m >= n
+    tol: la tolerancia con la que se filtran elementos nulos en R
+    Retorna: matrices Q (ortogonal) y R (triangular superior) calculadas con Gram Schmidt. 
     """
     m, n = A.shape
-    if esVacia(A):
-        return None, None
+
+    # creamos matrices Q y R con las dimensiones de A
+    Q = np.zeros((m,n))
+    R = np.zeros((n,n))
     
-    r = min(m, n)
-    Q = np.zeros((m, r))
-    R = np.zeros((r, n))
-    
-    for j in range(r):
-        v = A[:, j].copy()
+    for j in range(n):                     
+        v = A[:, j].astype(float).copy()                 # en v guardamos la columna j de A y la ortogonalizamos
+        for i in range(j):                 # restamos las proyecciones sobre las columnas anteriores de Q
+            R[i, j] = dotProduct(Q[:, i], A[:, j])            # cuánto se proyecta v sobre Q[:,i]
+            v -= R[i, j] * Q[:, i]                     # restamos esa proyección de v
+
+        normaV = norma(v, 2)                                  # calculamos la norma de v
         
-        # Ortogonalización respecto a las columnas anteriores
-        for i in range(j):
-            R[i, j] = dotProduct(Q[:, i], A[:, j])
-            # Usar vectorización en lugar de bucle interno
-            v = v - R[i, j] * Q[:, i]
-        
-        normaV = norma(v, 2)
+        ### si la normaV < tol es columna ld (CHEQUEAR lo de devolver matrices nxr y n_ops etc)
+        # pq si hay caso ld está mal que haya col de ceros en una ortogonal ¿?
+        # se supone que trabajamos en rango completo anywayss 
         if normaV < tol:
-            R[j, j] = 0.0
-            Q[:, j] = np.zeros(m)
+            R[j, j] = 0
+            Q[:, j] = 0
+        # columnas li: en R guardamos la norma y normalizamos cada columna de Q
         else:
             R[j, j] = normaV
             Q[:, j] = v / normaV
     
-    # Calcular elementos restantes de R
-    for j in range(r, n):
-        for i in range(r):
-            R[i, j] = dotProduct(Q[:, i], A[:, j])
-    
-    return Q, R
-
-def QR_con_HHTP(A, tol=1e-12):
-    """
-    Descomposición QR por Householder para matrices rectangulares.
-    A: matriz m x n
-    Devuelve Q (m x m) y R (m x n) para la descomposición completa
-    """
-    m, n = A.shape
-    if esVacia(A):
-        return None, None
-
-    R = A.copy().astype('float64')
-    Q = identidad(m)
-
-    # Solo necesitamos iterar hasta min(m, n)
-    for k in range(min(m, n)):
-        x = R[k:m, k]
-        norma_x = norma(x, 2)
-        if norma_x < tol:
-            continue
-
-        a = -signo(x[0]) * norma_x
-        e = identidad(len(x))[:, 0]
-        u = x - a * e
-        norma_u = norma(u, 2)
-
-        if norma_u > tol:
-            u = u / norma_u
-            Hk = identidad(m - k) - 2 * outerProduct(u, u)
-            H = identidad(m)
-            H[k:m, k:m] = Hk
-
-            R = multMat(H, R)
-            Q = multMat(Q, H)
-
     return Q, R
 
 
