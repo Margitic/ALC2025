@@ -196,7 +196,7 @@ def pinvHouseHolder(Q, R, Y):
     Q1t = traspuesta(Q1)  
     
     # Resolver R pXt = Qt para pXt
-    pXt = res_tri_matricial(R, Q1t, inferior=False)  # (1536, 200)
+    pXt = res_tri_matricial(R1, Q1t, inferior=False)  # (1536, 200)
     
     # pX = traspuesta(pXt) 
     pX = traspuesta(pXt)
