@@ -181,12 +181,33 @@ def pinvSVD(U, S, V, Y):
     return W
 
 def pinvHouseHolder(Q, R, Y):
+<<<<<<< HEAD
     m, n = R.shape
     Q_reducida = Q[:, :n]
     R_reducida = R[:n, :n]
     Qt_reducida = traspuesta(Q_reducida)
 
     pXt = res_tri_matricial(R_reducida, Qt_reducida, inferior=False)
+=======
+    """
+    Calcula W usando la descomposición QR de xt
+    Q, R, Y
+    Devuelve W
+    """
+    m, n = R.shape  
+    rango = min(m, n)  
+    
+    #supuestamente se sacan las ultimas filas de R pq son 0s y las primeras columnas de Q son las necesarias
+    R1 = R[:rango, :] 
+    Q1 = Q[:, :rango]  
+    # CALCULO pX = Q (Rt)^(-1) => pX Rt = Q => R pXt = Qt 
+    Q1t = traspuesta(Q1)  
+    
+    # Resolver R pXt = Qt para pXt
+    pXt = res_tri_matricial(R1, Q1t, inferior=False)  # (1536, 200)
+    
+    # pX = traspuesta(pXt) 
+>>>>>>> 4f28db1aee17a12da2cce80e3488ab005af3cafd
     pX = traspuesta(pXt)
     W = multMat(Y, pX)
     
