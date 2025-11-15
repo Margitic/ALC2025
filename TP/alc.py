@@ -712,13 +712,14 @@ def QR_con_HH(A,tol=1e-12):
     Retorna: matrices Q y R calculadas con reflexiones de Householder.
              Si la matriz A no cumple m>=n, debe retornar None
     """
+    A = np.array(A, dtype=float)
     m, n = A.shape
     # chequeamos que A tenga más o igual filas que columnas
     if m < n or esVacia(A):
       return None
 
     # inicializamos variables
-    R = A.copy().astype('float64')
+    R = A.copy()
     Q = identidad(m)
 
     # para cada columna k, creamos una reflexión de Householder
@@ -732,20 +733,24 @@ def QR_con_HH(A,tol=1e-12):
     
       # calculamos el vector de reflexión u 
       a = -signo(x[0])*norma_x                     # signo opuesto para evitar cancelación catastrófica
-      e = identidad(len(x))[:,0]                   # vector canónico e1
+      e = np.zeros(len(x))                 # vector canónico e1
+      e[0] = 1.0
       u = x - a * e
       norma_u = norma(u, 2)
       
       if norma_u > tol:
         u = u / norma_u                             #normalizamos u
-        Hk = identidad(m-k) - 2*outerProduct(u, u)  # creamos Hk matriz de Householder para la submatriz
-        H = identidad(m)                            # matriz de Householder completa
-        H[k:m, k:m] = Hk
+        
+        for j in range(k,n):
+            col = R[k:m, j]
+            dot = dotProduct(u, col)
+            R[k:m, j] = col - 2* dot* u
 
-        #aplicamos la transformación a R y Q
-        R = multMat(H, R)
-        Q = multMat(Q, H)                           #como H es HH es simétrica por lo tanto H = H^t
-
+        for i in range(m):
+            fila = Q[i, k:m]
+            dot = dotProduct(fila, u)
+            Q[i, k:m] = fila - 2* dot * u
+            
     return Q, R
 
 
