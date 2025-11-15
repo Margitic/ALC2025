@@ -1,6 +1,5 @@
 import numpy as np
-from Modulo import *
-from funcionesTP import *
+from alc import *
 
 # Cargar las matrices W desde el archivo
     #W ecuaciones normales
