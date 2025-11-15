@@ -55,11 +55,11 @@ np.savez(
 print(f"Matriz de predicciones de Gram-Schmidt guardada como: {nombre_archivo_gs}")
 
     #Archivo HouseHolder
-nombre_archivo_gs = 'Y_pred_hh.npz' #El nombre del archivo donde guardaremos la Y de prediccion de HouseHolder
+nombre_archivo_hh   = 'Y_pred_hh.npz' #El nombre del archivo donde guardaremos la Y de prediccion de HouseHolder
 #Guardamos el resultado de Y_pred de QR con HouseHolder
 np.savez(
     nombre_archivo_hh,
     Y_pred=Y_pred_hh
 )
-print(f"Matriz de predicciones de HouseHolder guardada como: {nombre_archivo_gs}")
+print(f"Matriz de predicciones de HouseHolder guardada como: {nombre_archivo_hh}")
 
