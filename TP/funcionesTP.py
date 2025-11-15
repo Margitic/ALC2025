@@ -186,9 +186,9 @@ def pinvHouseHolder(Q, R, Y):
     Q, R, Y
     Devuelve W
     """
-    m, n = R.shape
+    _, n = R.shape
     Q_reducida = Q[:, :n]
-    R_reducida = R[:n, :n]
+    R_reducida = R[:n, :]
     Qt_reducida = traspuesta(Q_reducida)
 
     pXt = res_tri_matricial(R_reducida, Qt_reducida, inferior=False)
