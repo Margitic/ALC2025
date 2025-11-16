@@ -488,51 +488,56 @@ def condExacta(A,p):
 
 def calculaLU(A):
     """
-    CHEQUEAR, LOS COMENTARIOS NO QUEDARON MUY BIEN :(
     Parámetros:
-    A: matriz de R^n x R^n
+    A: matriz de n x n 
 
-    Retorna: La decomposicion LU de A (L triangular inferior con 1s en la diagonal, U triangular superior, ambas de nxn) 
+    Retorna:
+    L: matriz n x n triangular inferior con 1s en diagonal
+    U: matriz n x n triangular superior  
+    cantOP: conteo de operaciones aritméticas
     """
-    if A is None: #Si A es None no existe descomposicion
+    if A is None: # Si A es None no existe descomposición
         return None, None, 0
     
-    # inicializo variables
+    # inicializamos variables
     cantOP = 0
     m, n = A.shape
     Ac = A.copy().astype('float64')
 
-    if m != n or esVacia(A): #si A no es cuadrada o si es vacia no existe descomposicion
+    if m != n or esVacia(A): # si A no es cuadrada o si es vacía no existe descomposición
         return None, None, cantOP
     
-    for c in range(n - 1): 
-        #chequeo que el elemento que voy a usar de pivot (va a dividir) no sea nulo, si lo fuera no existe descomposicion LU
+    # eliminación gaussiana
+    for c in range(n - 1):  # para cada columna (excepto la última)
+        # chequeamos que el elemento pivote (diagonal) no sea cero
         pivot = Ac[c,c]
         if abs(pivot) < 1e-12:
             return None, None, 0
-        #"triangulo la matriz", para cada pivot hago que todos los elementos debajo de este sean cero
-        #=> para el pivot en la posicion [c,c] de Ac, para toda fila f debajo del pivot mi coeficiente es: Ac[f,c]/pivot
-        #y uso el coeficiente para restar la fila f - la fila c* coeficiente
+        
+        # para cada fila debajo del pivote actual
         for f in range(c+1, n):
-            coef = Ac[f,c]/ pivot #calcula coeficiente
-            Ac[f,c] = coef #guarda el coeficiente en el lugar del pivot
+            coef = Ac[f,c]/ pivot   # calculamos el multiplicador para hacer cero el elemento debajo del pivote
+            Ac[f,c] = coef          # guardamos en posición futura de L
             cantOP +=1
-            base = Ac[c, c+1:] #base es la parte de la fila del pivote que es relevante (todo lo anterior son ceros x el armado de la funcion
-            filaf = Ac[f, c+1:] # fialf es la parte relevante de las filas por debajo del pivot (de las filas a modificar)
-            largo = len(base) #la cantidad de elementos que tienen mis 2 tramos de fila
-            for k in range(largo): #le resta a todas las filas debajo del pivot la multiplicacion de la fila del pivot por el coeficiente (coef)
-                filaf[k] -= coef * base[k]
+           
+            base = Ac[c, c+1:]      # elementos a la derecha del pivote
+            filaf = Ac[f, c+1:]     # fila actual (derecha)
+            largo = len(base) 
+            # actualizamos cada elemento restante en la fila f
+            for k in range(largo): 
+                filaf[k] -= coef * base[k]   
                 cantOP +=2
 
-    for i in range(n): #Chequea que ningun elemento de la diagonal de U sea cero (sino fallo la descomposicion)
+    # chequea que ningún elemento de la diagonal de U sea cero (sino falló la descomposición)
+    for i in range(n): 
         if abs(Ac[i,i]) < 1e-12:
             return None, None, 0
 
-    # Inicializo las matrices L y U con ceros
+    # armamos las matrices L y U 
     L = np.zeros((n,n)) 
     U = np.zeros((n,n)) 
 
-    for i in range(n): #Armos las matrices L y U con los valores que estan actualmente en Ac, tal que L y U cumplan con las condiciones para que la decomposicion se valida
+    for i in range(n): 
         for j in range(n):
             if i > j:
                 L[i,j] = Ac[i,j]
@@ -542,12 +547,12 @@ def calculaLU(A):
             else:
                 U[i,j] = Ac[i,j]
 
-    return L, U, cantOP #devuelvo L, U y la cantidad de operaciones que me tomo hacer la descomposicion
+    return L, U, cantOP 
 
 def res_tri(L, b, inferior=True):
     """
     Parámetros:
-    L: matriz triangular superior o inferior NO SE SI ES DE R^n x R^n O SI PUEDE SER RECTANGILAR
+    L: matriz triangular superior o inferior n x n
     b: vector de R^n
     inferior=True, determina si L es inferior o superior
 
@@ -558,16 +563,16 @@ def res_tri(L, b, inferior=True):
     n = len(b)
     x = np.zeros(n)
     
-    if inferior: #Calcula si L es triangular inferior
-        for i in range(n): #para cada fila calcula x, usando los datos de las filas anteriores
+    if inferior: # Si L es inferior: sustitución hacia adelante
+        for i in range(n): # se avanza desde arriba hacia abajo.
             fila = L[i]
             pivote = fila[i]
-            if abs(pivote) < 1e-15: # Si algun pivote es cero la descomposicion no tiene sentido 
+            if abs(pivote) < 1e-15: # Si algun pivote es cero la descomposición no tiene sentido 
                 return None
             suma = sum(a * xi for a, xi in zip(fila[:i], x[:i]))
             x[i] = (b[i] - suma) / pivote
-    else:  #Calcula para L triangular superior (analogo)
-        for i in range(n-1, -1, -1):
+    else:  # Si L es superior: sustitución hacia atrás
+        for i in range(n-1, -1, -1):  # Se avanza desde abajo hacia arriba.
             fila = L[i]
             pivote = fila[i]
             if abs(pivote) < 1e-15:
@@ -591,12 +596,12 @@ def inversa(A):
     n = len(A)
     Ai = np.zeros((n, n))
     
-    for j in range(n): # con el for calcula cada una de las columndas de la inversa de A, resolviendo A*xj = ej (donde ej es el canonico j) (recuerdo que A = LU)
+    for j in range(n): #calcula cada una de las columnas de la inversa de A, resolviendo A*xj = ej (donde ej es el canonico j) (recuerdo que A = LU)
         b = np.zeros(n)
         b[j] = 1
         y = res_tri(L, b, inferior=True) #resulve L*yj = ej
         x = res_tri(U, y, inferior=False) #resuelvo U*xj = yj
-        for i in range(n):#agrego la columna recien calculada
+        for i in range(n):#agrego la columna recién calculada
             Ai[i,j] = x[i]
     
     return Ai
@@ -604,35 +609,41 @@ def inversa(A):
 def calculaLDV(A):
     """
     Parámetros:
-    A: matriz de R^n x R^n
+    A: matriz de n x n
 
-    Retorna: La descomposicion LDV de A, A = LDV. (DV = U para la descomposicion LU de A) y la cantidad de operaciones que toma
+    Retorna: La descomposicion LDV de A (L es la misma que en LU, D y V resultan de aplicar LU a Ut)
+    L: matriz triangular inferior n x n
+    D: matriz diagonal            n x n
+    V: matriz triangular superior n x n
+    Si no se puede factorizar retorna None
     """
-    L, U, opLU = calculaLU(A) #ACA SE INCLUYE SI A ES VACIO, calculo A = LU
+    L, U, opLU = calculaLU(A) # acá se incluye si A es vacío
     if L is None:
-        return None, None, None, opLU
+        return None, None, None
 
-    #inicializo variables
+    # inicializamos variables
     n = U.shape[0]
     D = np.zeros((n, n))
     V = np.zeros((n, n))
     
-    for i in range(n): #Separo D (la diagonal de U) de V
-        pivote = U[i,i] #para cada fila f, tomo U[f,f], elemento de la diagonal de U que va a ir a la diagonal en [f,f] de D
+    for i in range(n): # separo D (la diagonal de U) de V
+        #para cada fila i tomo U[i,i] que va a ir a la diagonal en [i,i] de D
+        pivote = U[i,i] 
         D[i,i] = pivote
-        for j in range(i, n): #Luego si el elemento no es cero, divido los elementos siguientes sobre este y los agrego a V, sino, agrego un cero a V
+         #luego si el elemento no es cero, divido los elementos siguientes sobre este y los agrego a V, sino, agrego un cero
+        for j in range(i, n):
             if abs(pivote) > 1e-12:
                 V[i,j] = U[i,j] / pivote
             else:
                 V[i,j] = 0
     
-    return L, D, V #Devulvo la descomposicion LDV de A (cant ops noooooo)
+    return L, D, V 
 
 def esSDP(A, atol=1e-10):
     """
     Parámetros:
     A: matriz de R^n x R^n
-    atol, tolerancia para que 2 numeros sean iguales
+    atol: tolerancia para que 2 números sean iguales
 
     Retorna: Un booleano que indica si A es Simétrica Definida Positiva
     """
@@ -643,18 +654,18 @@ def esSDP(A, atol=1e-10):
     if n != m: #Si a no es cuadrada no es SDP
         return False
     
-    for i in range(n): #Chequeo que A sea simetrica
+    for i in range(n): #Chequeamos que A sea simétrica
         for j in range(n):
             if abs(A[i,j] - A[j,i]) > atol:
                 return False
     
-    result = calculaLDV(A) #Si no existe descomposicion LDV entonces A no es SDP
+    result = calculaLDV(A) #Si no existe descomposición LDV entonces A no es SDP
     if result[0] is None:
         return False
     
     L, D, V = result
     
-    for i in range(n): #Verificado lo anterior, A es SDP sii los elementos de D de la descomposicion LDV de A son positivos (>0)
+    for i in range(n): #Verificado lo anterior, A es SDP sii los elementos de D de la descomposición LDV de A son positivos (>0)
         if D[i,i] <= atol:
             return False
             
