@@ -1376,7 +1376,7 @@ def crear_matriz_de_confusion(Y_pred, Y_val):
         
     return M
 
-def calcular_metricas_completas(M, nombre_metodo):
+def calcular_metricas(M, nombre_metodo):
     TP = M[0,0]
     FN = M[0,1]
     FP = M[1,0]
