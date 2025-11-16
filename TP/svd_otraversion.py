@@ -15,7 +15,6 @@ def svd_reducida(A, k="max", tol=1e-15):
     S: vector de k valores singulares (diagonal de Σ)
     V: matriz n x k con columnas ortonormales
     """
-    
     m, n = A.shape
     
     if esVacia(A):
@@ -59,33 +58,24 @@ def svd_reducida(A, k="max", tol=1e-15):
 
     S = np.array(valores_singulares)
 
-   
-    if m >= n :
-        # calculamos primero V cuyas columnas corresponden a los autovectores de autovalor no nulo de AᵀA
+    if m >= n : # calculamos primero V
         V = autovectores[:, indices_validos]
-        
-        # encontramos Û haciendo A V̂ = B = Û Σ̂. 
-        B = multMat(A, V) 
-        
-        # normalizamos cada columna de B dividiendo por el valor singular correspondiente
-        U = np.zeros((m, r))
-        for j in range(r):
-            U[:, j] = B[:, j] / S[j] 
-                
-    else:
-        # calculamos primero U
+        B = multMat(A, V)                                    # encontramos Û haciendo A V̂ = B = Û Σ̂. 
+        U = np.zeros((m, r))                                 # normalizamos cada columna de B dividiendo 
+        for j in range(r):                                   # por el valor singular correspondiente
+            U[:, j] = B[:, j] / S[j]     
+
+    else:       # calculamos primero U 
         U = autovectores[:, indices_validos]
-        
-        # V = Aᵀ @ U @ Σ⁻¹
-        B = multMat(AT, U)
-        
-        # las columnas de V son las columnas de B normalizadas (dividimos por el valor singular)
-        ### puede ser que haya erro númerico y se tenga que usar norma 2 algo asi (matématicamente es correcto con lo de sigma_i)
-        V = np.zeros((n, r))
+        B = multMat(AT, U)                                   # V = Aᵀ @ U @ Σ⁻¹
+        V = np.zeros((n, r))                                 # las columnas de V son las columnas de B normalizadas 
         for j in range(r):
             V[:, j] = B[:, j] / S[j]  
 
     return U, S, V
+
+### puede ser que haya error númerico y se tenga que usar norma 2 algo asi para normalizar
+#  (matématicamente es correcto con lo de sigma_i idk)
 
 # Tests L08
 
