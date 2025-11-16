@@ -793,7 +793,7 @@ def tl(A,tol, v):
     if norma_w > tol:
         res = w / norma_w
     else:
-        res = np.array([0.0]*len(w)) 
+        res = np.zeros(len(w))
 
     return res
 
@@ -812,21 +812,25 @@ def metpot2k (A, tol =1e-15,K=1000) :
         return None
     n = A.shape[0]
     v = np.random.randn(n)                    # generamos vector incial aleatorio
-    w = tl(A,tol, tl(A, tol, v))              # aplicamos dos veces la transformacion lineal
-    e = dotProduct(w, v)                      # medimos convergencia (e ≈ 1 si w y v tienen la misma dirección)         
-    k = 0
-
+    v_tilde = tl(A,tol, tl(A, tol, v))              # aplicamos dos veces la transformacion lineal        
+    iteraciones = 0
+    
+    if norma(v_tilde,2) < tol:                     ### agregué esto nomas 
+        return np.zeros(len(v_tilde))
+    
+    e = dotProduct(v_tilde, v)                      # medimos convergencia (e ≈ 1 si v_tilde y v tienen la misma dirección) 
     # iteramos hasta que la dirección del autovector converja o lleguemos al máximo
-    while np.abs(e - 1) > tol and k < K:
-        v = w                                 # actualizamos el vector anterior
-        w = tl(A,tol, tl(A, tol, v))          # aplicamos A^2 nuevamente
-        e = dotProduct(w, v)
-        k += 1
+    while np.abs(e - 1) > tol and iteraciones < K:
+        v = v_tilde                                 # actualizamos el vector anterior
+        v_tilde = tl(A,tol, tl(A, tol, v))          # aplicamos A^2 nuevamente
+        e = dotProduct(v_tilde, v)
+        iteraciones += 1
     
     # calculamos el autovalor dominante
-    lambda_ = dotProduct(w, multMatVec(A, w))    
+    Av_tilde = multMatVec(A, v_tilde)
+    lambda_ = dotProduct(v_tilde, Av_tilde)    
 
-    return w , lambda_, k                                           
+    return v_tilde , lambda_, iteraciones                                         
 
 def diagRH (A, tol=1e-15,K=1000) :
     """
@@ -845,34 +849,58 @@ def diagRH (A, tol=1e-15,K=1000) :
     if not(esSimetrica(A,tol)):
         return None, None
     
+    ### CASO BASE MEJORADO 
+    if n == 1:
+        if abs(A[0, 0]) < tol:                                        # si el elemento es numéricamente cero, devolvemos cero.
+            return np.zeros((1, 1)), np.zeros((1, 1))
+        return np.eye(1), A.copy()                                    # devolvemos la identidad y el autovalor.
+    
     # obtenemos el autovalor dominante y su autovector asociado
     v1, lambda1, _ = metpot2k(A, tol, K)
-    e1 = identidad(len(v1))[:,0]                # vector canónico e1
+
+    # para ahorra operaciones si el autovalor es 0 (los demás tmb lo serán)
+    if abs(lambda1) < tol: 
+        return np.zeros((n, n)), np.zeros((n, n))
+    
+    I = identidad(n)
+    # construimos reflector de HH
+    e1 = np.zeros((n,1))                                        #vector canónico
+    e1[0] = 1.0
+    v1_normalizado = v1 / norma(v1, 2)                          # normalizamos para evitar desbordamiento
+    v1_normalizado = v1_normalizado.reshape(-1, 1) # Aseguramos forma (n, 1)
+    u = e1 - v1_normalizado
 
     # construimos Hv1 reflexión de Householder que alinea v1 con e1.
-    # si la norma 2 de e1-v1 es menor a la tolerancia no se necesita reflexión.
-    if norma(e1-v1, 2) > tol:
-        Hv1 = identidad(n) - (2*outerProduct(e1-v1, e1 -v1))/ norma(e1-v1, 2) ** 2 
-    else:
-        Hv1 = identidad(n)                        
+    # si la norma 2 de u es menor a la tolerancia no se necesita reflexión.
     
-    # caso base
+    # Construimos Hv1
+    utu = multMat(traspuesta(u), u).item() 
+    if utu > tol:
+        Hv1 = I - 2*multMat(u, traspuesta(u)) / utu       # H = I - 2 * (u @ u.T) / (u.T @ u)
+    else:
+        Hv1 = I                    
+    
+
+    B = multMat(multMat(Hv1, A), traspuesta(Hv1))
     if n == 2:                                 
         S = Hv1
-        D = multMat(Hv1, multMat(A, Hv1))       # aplicamos Hv1 (como es simétrica al ser HH : Hv1 = Hv1^t)
+        D = B                                             # B ya es diagonal para n=2 (teóricamente)
 
     else:
-    # paso recursivo
-        B = multMat(Hv1, multMat(A, Hv1))
-        C = B[1:n, 1:n]                         # submatriz (n-1) x (n-1) 
-        filas = C.shape[0]
-        for i in range(filas):                  # elimina errores de redondeo para no perder la simetría
-            for j in range(i+1, filas):
-              v = 0.5 * (C[i, j] + C[j, i])
-              C[i, j] = v
-              C[j, i] = v
-        S_tilde, D_tilde = diagRH(C, tol, K)    # diagonalizamos C
-        
+    # paso recursivo: vamos recortando A 
+        A_tilde = B[1:n, 1:n]                         
+        S_tilde, D_tilde = diagRH(A_tilde, tol, K)    # diagonalizamos A_tilde
+
+        # si la submatriz es numéricamente cero, evitamos la recursión.
+        if np.max(np.abs(A_tilde)) < tol:
+            # D tendrá lambda1 en (0,0) y ceros en el resto (autovalores de A_tilde)
+            D = np.zeros((n, n))
+            D[0, 0] = lambda1
+            
+            # S = Hv1 @ I, pues los autovectores de A_tilde (matriz nula) son la identidad
+            S = Hv1
+            return S, D 
+
         # juntamos los resultados para obtener D y S 
         D = np.zeros((n, n))
         D[0, 0] = lambda1
