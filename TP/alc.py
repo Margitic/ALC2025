@@ -77,13 +77,12 @@ def traspuesta(A):
     """
     n, m = A.shape
     At = np.zeros((m,n))
-    #recorremos cada fila una unica vez y la colocamos como columna en At
+    #recorremos cada fila una única vez y la colocamos como columna en At
     for j in range(n):
         fila = A[j]   
         for i in range(m):
             At[i, j] = fila[i]
     return At
-
 
 def sumaFilasAbs(A):
     """
@@ -92,7 +91,6 @@ def sumaFilasAbs(A):
 
     Retorna: una lista donde cada elemento es la suma de los componentes(en módulo) de cada fila
     """
-
     # creamos lista vacía
     res = []
     for i in range(len(A)):
@@ -123,8 +121,7 @@ def multMatVec(A,x):
 
     Retorna: vector b de R^n
     """
-
-    if esVacia(A) or vecVacio(x):  ### chequearrrrr
+    if esVacia(A) or vecVacio(x):  
         return None 
     
     n, m = A.shape
@@ -139,7 +136,7 @@ def multMatVec(A,x):
     for i in range(n):
         Ai = A[i]
         b[i] = sum(aj *xj for aj, xj in zip(Ai, x))
-    # misma logica que en dotProduct, usamos zip para aprovechar rendimiento
+    # misma lógica que en dotProduct, usamos zip para aprovechar rendimiento
     return b
 
 def multMat(A,B):
@@ -176,24 +173,13 @@ def outerProduct(v,u):
     u: vector de R^n
 
     Retorna: matriz A de m x n donde cada elemento A[i,j] = v[i] * u[j]
-
     """
-    """m = len(v)
-    n = len(u)
-    # creamos matriz A de m x n
-    A = np.zeros((m,n))
-    # generamos todas las combinaciones v[i] × u[j]
-    for i in range(m):
-        for j in range(n):
-            A[i,j]=v[i]*u[j]
-    return A"""
     v = np.array(v)
     u = np.array(u) #forzamos conversion a np array 
     return v[:, None] * u[None, :]
     # convertimos a v en un vector columna y a u en vector fila
     # haciendolo de esta manera aprovechamos como numpy trata a los arrays
-    #(numpy usa C internamente por lo que esto reduce mucho tiempo de calculo)
-
+    #(numpy usa C internamente por lo que esto reduce mucho tiempo de cálculo)
 
 def signo(x):
   """
@@ -287,7 +273,7 @@ def matricesIguales(A,B):
         return False
     # chequeo de valores
     else:
-        return errores(A, B,tol)     ### le agregué el parámetro de tol a errores que de igual manera era aux asi la reutilizamos
+        return errores(A, B,tol)    
     
 " labo 2 "
 
@@ -706,9 +692,6 @@ def QR_con_GS(A,tol=1e-12):
 
         normaV = norma(v, 2)                                  # calculamos la norma de v
         
-        ### si la normaV < tol es columna ld (CHEQUEAR lo de devolver matrices nxr y n_ops etc)
-        # pq si hay caso ld está mal que haya col de ceros en una ortogonal ¿?
-        # se supone que trabajamos en rango completo anywayss 
         if normaV < tol:
             R[j, j] = 0
             Q[:, j] = 0
