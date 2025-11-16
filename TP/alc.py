@@ -1,5 +1,5 @@
 import numpy as np
-import os #Para el TP
+import os              # para el TP
 
 "Funciones auxiliares"
 
@@ -401,10 +401,10 @@ def norma(x,p):
 def normaliza(X,p):
     """
     Parámetros:
-    X: Lista de vectores => array de R^n x R^m (CHEQUEAR)
+    X: Lista de vectores no vacíos
     p: orden de la norma
 
-    Retorna: Una lista de tamaño n, con cada vector normalizado.
+    Retorna: Una lista de tamaño n, con cada vector normalizado con la norma p
     """
     if vecVacio(X):
         return []
@@ -431,12 +431,12 @@ def normaMatMC(A, q, p, Np):
     maxVector = None
         
     for _ in range(Np):
-        x_random = np.random.randn(len(A[0]))
+        x_random = np.random.randn(len(A[0]))             # generamos vectores aleatorios y los normalizamos en norma p
         x_normalizado = x_random / norma(x_random, p)       
         
-        Ax = multMatVec(A,x_normalizado)
+        Ax = multMatVec(A,x_normalizado)                  # calculamos A·x y su norma q
         actual = norma(Ax,q)
-        if actual > maxNorma:
+        if actual > maxNorma:                             # actualizamos máximo si encontramos norma mayor
             maxNorma = actual
             maxVector = x_normalizado
             
@@ -454,7 +454,7 @@ def normaExacta(A, p=[1,'inf']):
     if esVacia(A):
         return 0
     if p == 1:
-        return max(sumaColumnaAbs(A))
+        return max(sumaColumnaAbs(A))    
     elif p == 'inf':
         return max(sumaFilasAbs(A))
         
@@ -465,7 +465,7 @@ def condMC(A,p, Np):
     A: matriz de R^m x R^n
     p: orden de la norma (||A||p,p)
 
-    Retorna: El numero de condicion de A con la norma inducida p.
+    Retorna: El numero de condicion de A usando la norma inducida p.
     """
     if esVacia(A):
         return 0
@@ -564,15 +564,19 @@ def res_tri(L, b, inferior=True):
     x = np.zeros(n)
     
     if inferior: # Si L es inferior: sustitución hacia adelante
-        for i in range(n): # se avanza desde arriba hacia abajo.
+
+        for i in range(n):                                # se avanza desde arriba hacia abajo.
             fila = L[i]
             pivote = fila[i]
-            if abs(pivote) < 1e-15: # Si algun pivote es cero la descomposición no tiene sentido 
+
+            # Si algun pivote es cero la descomposición no tiene sentido 
+            if abs(pivote) < 1e-15: 
                 return None
             suma = sum(a * xi for a, xi in zip(fila[:i], x[:i]))
             x[i] = (b[i] - suma) / pivote
+
     else:  # Si L es superior: sustitución hacia atrás
-        for i in range(n-1, -1, -1):  # Se avanza desde abajo hacia arriba.
+        for i in range(n-1, -1, -1):                       # se avanza desde abajo hacia arriba.
             fila = L[i]
             pivote = fila[i]
             if abs(pivote) < 1e-15:
@@ -595,13 +599,14 @@ def inversa(A):
         
     n = len(A)
     Ai = np.zeros((n, n))
-    
-    for j in range(n): #calcula cada una de las columnas de la inversa de A, resolviendo A*xj = ej (donde ej es el canonico j) (recuerdo que A = LU)
+
+    # calcula cada una de las columnas de la inversa de A, resolviendo A*xj = ej (donde ej es el canónico j)
+    for j in range(n): 
         b = np.zeros(n)
         b[j] = 1
-        y = res_tri(L, b, inferior=True) #resulve L*yj = ej
-        x = res_tri(U, y, inferior=False) #resuelvo U*xj = yj
-        for i in range(n):#agrego la columna recién calculada
+        y = res_tri(L, b, inferior=True)              # resulve L*yj = ej
+        x = res_tri(U, y, inferior=False)             # resuelvo U*xj = yj
+        for i in range(n):                            # agrego la columna recién calculada
             Ai[i,j] = x[i]
     
     return Ai
@@ -617,7 +622,7 @@ def calculaLDV(A):
     V: matriz triangular superior n x n
     Si no se puede factorizar retorna None
     """
-    L, U, opLU = calculaLU(A) # acá se incluye si A es vacío
+    L, U, opLU = calculaLU(A)             # acá se incluye si A es vacío
     if L is None:
         return None, None, None
 
@@ -626,16 +631,16 @@ def calculaLDV(A):
     D = np.zeros((n, n))
     V = np.zeros((n, n))
     
-    for i in range(n): # separo D (la diagonal de U) de V
-        #para cada fila i tomo U[i,i] que va a ir a la diagonal en [i,i] de D
+    for i in range(n):                    # separo D (la diagonal de U) de V
         pivote = U[i,i] 
-        D[i,i] = pivote
-         #luego si el elemento no es cero, divido los elementos siguientes sobre este y los agrego a V, sino, agrego un cero
+        D[i,i] = pivote                   # asignamos el pivote a la matriz diagonal D
+
+        #si pivote es distinto de 0 divido los elementos siguientes sobre este y los agrego a V
         for j in range(i, n):
             if abs(pivote) > 1e-12:
-                V[i,j] = U[i,j] / pivote
+                V[i,j] = U[i,j] / pivote  
             else:
-                V[i,j] = 0
+                V[i,j] = 0                # en caso de pivote cero
     
     return L, D, V 
 
@@ -665,7 +670,8 @@ def esSDP(A, atol=1e-10):
     
     L, D, V = result
     
-    for i in range(n): #Verificado lo anterior, A es SDP sii los elementos de D de la descomposición LDV de A son positivos (>0)
+    #Verificado lo anterior, A es SDP sii los elementos de D de la descomposición LDV de A son positivos (>0)
+    for i in range(n): 
         if D[i,i] <= atol:
             return False
             
@@ -752,11 +758,13 @@ def QR_con_HH(A,tol=1e-12):
       if norma_u > tol:
         u = u / norma_u                             #normalizamos u
         
+        # aplicamos reflexión a R
         for j in range(k,n):
             col = R[k:m, j]
-            dot = dotProduct(u, col)
-            R[k:m, j] = col - 2* dot* u
-
+            dot = dotProduct(u, col)          # calculamos ut * col_j
+            R[k:m, j] = col - 2* dot* u       # aplicamos H = I - 2uuᵀ: H·col_j = col_j - 2(uᵀ·col_j)u
+        
+        # aplicamos reflexión a Q (acumulando las transformaciones)
         for i in range(m):
             fila = Q[i, k:m]
             dot = dotProduct(fila, u)
