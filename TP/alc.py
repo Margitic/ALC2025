@@ -1365,3 +1365,30 @@ def crear_matriz_de_confusion(Y_pred, Y_val):
         
     return M
 
+def calcular_metricas_completas(M, nombre_metodo):
+    TP = M[0,0]
+    FN = M[0,1]
+    FP = M[1,0]
+    TN = M[1,1]
+    
+    accuracy = (TP + TN) / (TP + TN + FP + FN)
+    precision_gatos = TP / (TP + FP) if (TP + FP) > 0 else 0
+    precision_perros = TN / (TN + FN) if (TN + FN) > 0 else 0
+    recall_gatos = TP / (TP + FN) if (TP + FN) > 0 else 0
+    recall_perros = TN / (TN + FP) if (TN + FP) > 0 else 0
+    
+    # F1-score para cada clase
+    f1_gatos = 2 * (precision_gatos * recall_gatos) / (precision_gatos + recall_gatos) if (precision_gatos + recall_gatos) > 0 else 0
+    f1_perros = 2 * (precision_perros * recall_perros) / (precision_perros + recall_perros) if (precision_perros + recall_perros) > 0 else 0
+    
+    return {
+        'Método': nombre_metodo,
+        'Accuracy': accuracy,
+        'Precision_Gatos': precision_gatos,
+        'Precision_Perros': precision_perros,
+        'Recall_Gatos': recall_gatos,
+        'Recall_Perros': recall_perros,
+        'F1_Gatos': f1_gatos,
+        'F1_Perros': f1_perros,
+        'TP': TP, 'FN': FN, 'FP': FP, 'TN': TN
+    }
