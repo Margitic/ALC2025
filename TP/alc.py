@@ -1220,6 +1220,187 @@ def QR_con_GSTP(A,tol=1e-12):
     
     return Q, R
 
+def tlTP(A, tol, v):
+    """
+    Parámetros:
+    A: matriz n x n
+    tol: tolerancia para considerar si la norma es cero 
+    v: vector
+    Retorna:
+    res: Av normalizado (si norma > tol) o vector nulo (si norma <= tol)
+    """
+    w = A @ v
+    # calculamos norma de Av
+    norma_w = np.linalg.norm(w, 2)
+
+    # si es mayor a la tolerancia lo normalizamos, sino res es vector nulo
+    if norma_w > tol:
+        res = w / norma_w
+    else:
+        res = np.zeros(len(w))
+
+    return res
+
+def metpot2kTP(A, tol=1e-15, K=1000):
+    """
+    Parámetros:
+    A: matriz de n x n
+    tol: la tolerancia en la diferencia entre un paso y el siguiente de la estimacion del autovector .
+    K :número máximo de iteraciones a realizarse.
+
+    Retorna: vector v, autovalor lambda_ y numero de iteracion realizadas k
+    """
+    n, m = A.shape
+    # chequeamos dimensiones
+    if esVacia(A) or n != m:          
+        return np.zeros(n), 0.0, 0
+    
+    v = np.random.randn(n)                    # generamos vector incial aleatorio
+    v_tilde = tlTP(A, tol, tlTP(A, tol, v))      # aplicamos dos veces la transformación lineal        
+    iteraciones = 0
+    
+    if np.linalg.norm(v_tilde, 2) < tol:
+        return np.zeros(n), 0.0, 0
+    
+    e = v_tilde @ v                          # medimos convergencia (e ≈ 1 si v_tilde y v tienen la misma dirección)
+    
+    # iteramos hasta que la dirección del autovector converja o lleguemos al máximo
+    while np.abs(e - 1) > tol and iteraciones < K:
+        v = v_tilde                          # actualizamos el vector anterior
+        v_tilde = tlTP(A, tol, tlTP(A, tol, v))  # aplicamos A^2 nuevamente
+        e = v_tilde @ v
+        iteraciones += 1
+    
+    # calculamos el autovalor dominante
+    Av_tilde = A @ v_tilde
+    lambda_ = v_tilde @ Av_tilde
+
+    return v_tilde, lambda_, iteraciones
+
+def diagRHTP(A, tol=1e-15, K=1000):
+    """
+    Parámetros:
+    A: matriz simetrica de n x n
+    tol: tolerancia en la diferencia entre un paso y el siguiente de la estimacion del autovector .
+    K: número máximo de iteraciones a realizarse
+
+    Retorna: matriz de autovectores S y matriz de autovalores D, tal que A = S D S^T
+             Si la matriz A no es simétrica, devuelve None
+    """
+    if esVacia(A):
+        return None, None
+    n = A.shape[0]
+
+    if not esSimetrica(A, tol):
+        return None, None
+    
+    # obtenemos el autovalor dominante y su autovector asociado
+    v1, lambda1, _ = metpot2kTP(A, tol, K)
+    e1 = np.eye(len(v1))[:, 0]               # vector canónico e1
+
+    # construimos Hv1 reflexión de Householder que alinea v1 con e1
+    if np.linalg.norm(e1 - v1, 2) > tol:
+        u = e1 - v1
+        norma_cuadrada_u = u @ u
+        Hv1 = np.eye(n) - (2 * np.outer(u, u)) / norma_cuadrada_u
+    else:
+        Hv1 = np.eye(n)
+
+    producto_Hv1A = Hv1 @ A
+    
+    if n == 2:                               # caso base
+        S = Hv1
+        D = producto_Hv1A @ Hv1              # Hv1 es simétrica (Householder)
+
+    else:                                    # paso recursivo
+        B = producto_Hv1A @ Hv1
+        C = B[1:, 1:].copy()                 # submatriz (n-1) x (n-1)
+        
+        filas = C.shape[0]
+        for i in range(filas):               # elimina errores de redondeo para mantener simetría
+            for j in range(i + 1, filas):
+                v = 0.5 * (C[i, j] + C[j, i])
+                C[i, j] = v
+                C[j, i] = v
+                
+        S_tilde, D_tilde = diagRHTP(C, tol, K) # diagonalizamos C recursivamente
+        
+        # construimos matrices finales
+        D = np.zeros((n, n))
+        D[0, 0] = lambda1
+        D[1:, 1:] = D_tilde
+
+        aux = np.eye(n)
+        aux[1:, 1:] = S_tilde
+        S = Hv1 @ aux
+
+    return S, D
+
+def svd_reducidaTP(A, k="max", tol=1e-15):
+    """
+    Calcula la SVD reducida de una matriz A = U Σ Vᵀ
+    
+    Parámetros:
+    A: matriz de m x n
+    k: número de componentes a mantener ("max" para todas)
+    tol: tolerancia para valores singulares cero
+    
+    Retorna:
+    U: matriz m x k con columnas ortonormales
+    S: vector de k valores singulares (diagonal de Σ)
+    V: matriz n x k con columnas ortonormales
+    """
+    m, n = A.shape
+    
+    if esVacia(A):
+        return np.zeros((m, 0)), np.array([]), np.zeros((n, 0))
+
+    # Para ahorrar cómputo, trabajamos con la matriz más pequeña
+    if m >= n:
+        M = A.T @ A
+        tamaño = n
+    else:
+        M = A @ A.T
+        tamaño = m
+
+    # Diagonalizamos para obtener autovalores y autovectores
+    autovectores, autovalores = diagRHTP(M, tol)
+    if autovectores is None:
+        return None, None, None
+
+    # Extraemos los valores singulares (raíz de autovalores positivos)
+    valores_singulares = []
+    indices_validos = []
+    
+    for i in range(tamaño):
+        autovalor = autovalores[i, i]
+        if autovalor > tol:  
+            valores_singulares.append(np.sqrt(autovalor))
+            indices_validos.append(i)
+    
+    r = len(valores_singulares)  # rango numérico
+    
+    # Truncamiento si se especifica
+    if k != "max" and k < r:
+        r = k
+        valores_singulares = valores_singulares[:k]
+        indices_validos = indices_validos[:k]
+    
+    if r == 0:
+        return np.zeros((m, 0)), np.array([]), np.zeros((n, 0))
+
+    S = np.array(valores_singulares)
+
+    if m >= n:
+        V = autovectores[:, indices_validos]
+        U = (A @ V) / S                         # Normalización automática por broadcasting
+    
+    else:
+        U = autovectores[:, indices_validos]
+        V = (A.T @ U) / S
+
+    return U, S, V
+
 " Funciones principales "
 
 #Primero cargamos los archivos embebidos
@@ -1490,3 +1671,33 @@ def calcular_metricas(M, nombre_metodo):
         'F1_Perros': f1_perros,
         'TP': TP, 'FN': FN, 'FP': FP, 'TN': TN
     }
+
+import time
+
+print("Iniciamos ejecución de calculos de W con SVD")
+print("=" * 60)
+print("Cargamos los datos de embeddings")
+X_train, Y_train, X_val, Y_val = cargarDataset(carpeta)
+print(f"   - X_train: {X_train.shape}, Y_train: {Y_train.shape}")
+print(f"   - X_val: {X_val.shape}, Y_val: {Y_val.shape}")
+print("=" * 60)
+
+print("\nCalculamos descomposicion SVD de X_train con k = 150 y tol = 1e-8")
+inicio_SVD = time.time()
+U, S, V = svd_reducidaTP(X_train, k=150, tol=1e-8)
+tiempo_SVD = time.time() - inicio_SVD
+print(f"   - Tiempo: {tiempo_SVD:.2f} segundos")
+print(f"   - Valores singulares: max={S[0]:.2f}, min={S[-1]:.2f}")
+print("=" * 60)
+
+print("\nCalculamos W usando SVD k = 150")
+inicio_pinvSVD = time.time()
+W_SVD = pinvSVD(U, S, V, Y_train)
+tiempo_pinvSVD = time.time() - inicio_pinvSVD
+print(f"    - Tiempo: {tiempo_pinvSVD:.2f} segundos")
+print(f"    - Dimensiones de W: {W_SVD.shape}")
+print("=" * 60)
+
+# 4. Guardar W en archivo npz
+print("\nGuardamos las W en un archivo..")
+np.savez('W_SVD_reducidaK150.npz', W_SVD=W_SVD)
