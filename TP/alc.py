@@ -1109,7 +1109,8 @@ def svd_reducida(A, k="max", tol=1e-15):
         B = multMat(A, V)                                    # encontramos Û haciendo A V̂ = B = Û Σ̂. 
         U = np.zeros((m, r))                                 # normalizamos cada columna de B dividiendo 
         for j in range(r):                                   # por el valor singular correspondiente
-            U[:, j] = B[:, j] / S[j]     
+            U[:, j] = B[:, j] / S[j]                         ### chequear si esta bien normalizar asi, por ahi habria que ver si > tol ( o revisar la opcion de svd anterior idk)
+
 
     else:       # calculamos primero U 
         U = autovectores[:, indices_validos]
