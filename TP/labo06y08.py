@@ -109,14 +109,101 @@ def diagRH(A, tol=1e-15, K=150):
     
     return S, D
 
-def svd_reducida(A, tol=1e-15):
+# def svd_reducida(A, tol=1e-15):
+#     """
+#     Descomposición SVD reducida de una matriz A
+    
+#     Input: Matriz A ∈ R^(m×n), tolerancia tol
+#     Output: Matrices U_hat, Sigma_hat (vector), V_hat tal que A = U_hat @ diag(Sigma_hat) @ V_hat.T
+    
+#     Implementación que elige automáticamente el enfoque más eficiente según las dimensiones de A.
+#     """
+#     m, n = A.shape
+    
+#     # Determinar qué enfoque es más eficiente
+#     if m >= n:
+#         # Caso m >= n: trabajar con A^T A (más eficiente)
+#         ATA = A.T @ A
+        
+#         # Diagonalizar A^T A usando diagRH
+#         V, D = diagRH(ATA, tol)
+        
+#         # Encontrar valores singulares no nulos (σ_i = sqrt(λ_i))
+#         valores_singulares = []
+#         indices_no_nulos = []
+        
+#         for i in range(n):
+#             autovalor = D[i, i]
+#             if autovalor > tol:  # Solo valores positivos significativos
+#                 sigma = np.sqrt(autovalor)
+#                 valores_singulares.append(sigma)
+#                 indices_no_nulos.append(i)
+        
+#         r = len(valores_singulares)  # Rango numérico
+        
+#         if r == 0:
+#             # Matriz de rango cero
+#             U_hat = np.eye(m, 1)
+#             Sigma_hat = np.array([0.0])
+#             V_hat = np.eye(n, 1)
+#             return U_hat, Sigma_hat, V_hat
+        
+#         # Extraer las primeras r columnas de V
+#         V_hat = V[:, indices_no_nulos]
+#         Sigma_hat = np.array(valores_singulares)
+        
+#         # Calcular U_hat = A @ V_hat @ inv(Sigma_hat)
+#         U_hat = A @ V_hat
+#         for i in range(r):
+#             U_hat[:, i] = U_hat[:, i] / Sigma_hat[i]
+            
+#     else:
+#         # Caso m < n: trabajar con A A^T (más eficiente)
+#         AAT = A @ A.T
+        
+#         # Diagonalizar A A^T usando diagRH
+#         U, D = diagRH(AAT, tol)
+        
+#         # Encontrar valores singulares no nulos (σ_i = sqrt(λ_i))
+#         valores_singulares = []
+#         indices_no_nulos = []
+        
+#         for i in range(m):
+#             autovalor = D[i, i]
+#             if autovalor > tol:  # Solo valores positivos significativos
+#                 sigma = np.sqrt(autovalor)
+#                 valores_singulares.append(sigma)
+#                 indices_no_nulos.append(i)
+        
+#         r = len(valores_singulares)  # Rango numérico
+        
+#         if r == 0:
+#             # Matriz de rango cero
+#             U_hat = np.eye(m, 1)
+#             Sigma_hat = np.array([0.0])
+#             V_hat = np.eye(n, 1)
+#             return U_hat, Sigma_hat, V_hat
+        
+#         # Extraer las primeras r columnas de U
+#         U_hat = U[:, indices_no_nulos]
+#         Sigma_hat = np.array(valores_singulares)
+        
+#         # Calcular V_hat = A^T @ U_hat @ inv(Sigma_hat)
+#         V_hat = A.T @ U_hat
+#         for i in range(r):
+#             V_hat[:, i] = V_hat[:, i] / Sigma_hat[i]
+    
+#     return U_hat, Sigma_hat, V_hat
+
+def svd_reducida(A, tol=1e-15, K="max"):
     """
     Descomposición SVD reducida de una matriz A
     
-    Input: Matriz A ∈ R^(m×n), tolerancia tol
+    Input: 
+        Matriz A ∈ R^(m×n), 
+        tolerancia tol,
+        K: número de componentes a mantener ("max" para todas)
     Output: Matrices U_hat, Sigma_hat (vector), V_hat tal que A = U_hat @ diag(Sigma_hat) @ V_hat.T
-    
-    Implementación que elige automáticamente el enfoque más eficiente según las dimensiones de A.
     """
     m, n = A.shape
     
@@ -147,6 +234,12 @@ def svd_reducida(A, tol=1e-15):
             Sigma_hat = np.array([0.0])
             V_hat = np.eye(n, 1)
             return U_hat, Sigma_hat, V_hat
+        
+        # Limitar componentes si K no es "max"
+        if K != "max" and K < r:
+            r = K
+            indices_no_nulos = indices_no_nulos[:r]
+            valores_singulares = valores_singulares[:r]
         
         # Extraer las primeras r columnas de V
         V_hat = V[:, indices_no_nulos]
@@ -184,6 +277,12 @@ def svd_reducida(A, tol=1e-15):
             V_hat = np.eye(n, 1)
             return U_hat, Sigma_hat, V_hat
         
+        # Limitar componentes si K no es "max"
+        if K != "max" and K < r:
+            r = K
+            indices_no_nulos = indices_no_nulos[:r]
+            valores_singulares = valores_singulares[:r]
+        
         # Extraer las primeras r columnas de U
         U_hat = U[:, indices_no_nulos]
         Sigma_hat = np.array(valores_singulares)
@@ -202,7 +301,7 @@ A = np.random.randn(1000, 1000)
 # Medir tiempo para SVD 1000x1000
 start_time = time.time()
 print("calculando svd")
-U_hat, Sigma_hat, V_hat = svd_reducida(A, tol=1e-8)
+U_hat, Sigma_hat, V_hat = svd_reducida(A,tol=1e-8, K="max" )
 end_time = time.time()
 
 print(f"Tiempo SVD 1000x1000: {end_time - start_time:.2f} segundos")
