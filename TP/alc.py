@@ -55,7 +55,7 @@ def dotProduct(a, b):
     Retorna: el producto punto entre a y b
     """
     # usando zip iteramos directamente en los componentes de a,b
-    # sin necesidad de indexar elementos (pitonico....)
+
     return sum(ai * bi for ai, bi in zip(a, b))
 
 def modulo(x):
@@ -924,7 +924,6 @@ def transiciones_al_azar_uniformes(n,thres):
     """
     # creamos matriz aleatoria n×n con valores entre 0 y 1
     T = np.random.rand(n,n)
-    ### máscara booleana: True donde el valor aleatorio < thres ( sería <= no?? )
     mask = T < thres
     # 1.0 donde mask=True y 0.0 donde mask=False
     T = np.where(mask,1.0,0.0)
@@ -1420,7 +1419,7 @@ def cargarDataset(carpeta):
     X_val:  matriz de embeddings de validación
     Y_val: matriz de targets de validación
     """
-    # ubicados los archivos usando os
+    # ubicamos los archivos usando os
     ruta_train_cats = os.path.join(carpeta, 'train', 'cats', 'efficientnet_b3_embeddings.npy')
     ruta_train_dogs = os.path.join(carpeta, 'train', 'dogs', 'efficientnet_b3_embeddings.npy')
     ruta_val_cats = os.path.join(carpeta, 'val', 'cats', 'efficientnet_b3_embeddings.npy')
@@ -1460,23 +1459,29 @@ def cargarDataset(carpeta):
 
 # 2
 
-# Asumimos matriz m x n con n < p de rango fila completo
+# Asumimos matriz n x p con n < p de rango fila completo
 
 def pinvEcuacionesNormales(X,L,Y):
     """
     Calcula W usando las ecuaciones normales
 
     Parámetros:
-    X: matriz de embeddings de entrenamiento 
+    X: matriz de embeddings de entrenamiento (n x p con n < p de rg(X) = n)
     L: L de Cholesky de XXt (estamos en el caso (2) del algoritmo pues X de rango completo)
-    Y: matriz de targets de entrenamiento
+    Y: matriz m x p de targets de entrenamiento
 
     Retorna: W
     """
+    # Resolvemos V (XXt) = Xt, reemplazamos XXt por su descomposición Cholesky obteniendo :
+    # V(LLt) = xt, si trasponemos de ambos lados =>  LLt Vt = X
     Lt = traspuesta(L)
+    # resolvemos el sistema triangular
     Z = res_tri_matricial(L, X, inferior= True)
-    Vt = res_tri_matricial(Lt, Z, inferior= False)  
-    V = traspuesta(Vt)     
+    # asi llegamos a Lt Vt = Z
+    Vt = res_tri_matricial(Lt, Z, inferior= False) 
+    # si despejamos nuevamente obtenemos Vt 
+    V = traspuesta(Vt)    
+    # trasponemos Vt, luego W = YV
     W = multMat(Y,V)
 
     return W
@@ -1488,17 +1493,21 @@ def pinvSVD(U, S, V, Y):
     Calcula W usando la descomposición SVD de X_train
 
     Parámetros:
-    U, S, V: descomposición svd de X_train
-    Y: matriz de targets de entrenamiento
+    U, S, V: descomposición svd de matriz X_train n x p con n < p, rango(X_train) = n (rango completo)
+    Y: matriz m x p de targets de entrenamiento
 
     Retorna: W 
     """
+    # r es la cantidad de valores singulares
     r = len(S)
+    # pS es la pseudoinversa de S (contiene los valores singulares), se obtiene reemplazando los elementos no
+    # nulos S[i] en la diagonal por 1/S[i]
     pS = np.zeros((r,r))
     for i in range(r):
         if abs(S[i]) > 1e-15:
             pS[i,i] = 1.0 / S[i]
-
+    
+    # para obtener W resolvemos  W = Y @ V @ pS @ UT
     Ut = traspuesta(U)
     pSUt = multMat(pS,Ut)
     pX = multMat(V, pSUt)
@@ -1511,38 +1520,49 @@ def pinvSVD(U, S, V, Y):
 
 def pinvHouseHolder(Q, R, Y):
     """
-    Calcula W usando la descomposición QR HH de xt
+    Calcula W usando la descomposición QR HH de Xt 
 
     Parámetros:
-    Q, R: descomposición QR via housholder de Xt
-    Y: matriz de targets de entrenamiento
+    Q, R: descomposición QR via housholder de Xt ( X es n x p con n < p de rg(X) = n)
+    Y: matriz m x p de targets de entrenamiento
 
     Retorna: W
     """
     _, n = R.shape
+
+    # Reducimos las matrices Q y R: como las últimas filas de R son 0s, sólo usamos las primeras
+    # n columnas de Q y primeras n filas de R
     Q_reducida = Q[:, :n]
     R_reducida = R[:n, :]
-    Qt_reducida = traspuesta(Q_reducida)
 
+    # Llamamos pX a la pseudoinversa de X y resolvemos pX @ Rt = Q
+    Qt_reducida = traspuesta(Q_reducida)
+    # si trasponemos de ambos lados => R @ pXt = Qt
     pXt = res_tri_matricial(R_reducida, Qt_reducida, inferior=False)
+    # obtenemos pXt, como necesitamos pX trasponemos
     pX = traspuesta(pXt)
+    # luego W = Y @ pX
     W = multMat(Y, pX)
     
     return W
 
 def pinvGramSchmidt(Q, R, Y):
     """
-    Calcula W usando la descomposición QR Gram Schmidt de xt
+    Calcula W usando la descomposición QR Gram Schmidt de Xt
 
     Parámetros:
-    Q, R: descomposición QR GS de Xt
-    Y: matriz de targets de entrenamiento
+    Q, R: descomposición QR GS de Xt ( X es n x p con n < p de rg(X) = n)
+    Y: matriz m x p de targets de entrenamiento
 
     Retorna: W
     """
+    # Llamamos pX a la pseudoinversa de X y resolvemos pX @ Rt = Q
     Qt = traspuesta(Q)
+    # si trasponemos de ambos lados => R @ pXt = Qt
     pXt = res_tri_matricial(R, Qt, inferior=False)
+    # obtenemos pXt, como necesitamos pX trasponemos
     pX = traspuesta(pXt)
+    # luego W = Y @ pX
     W = multMat(Y, pX)
     
     return W
@@ -1551,8 +1571,8 @@ def pinvGramSchmidt(Q, R, Y):
 def esPseudoInversa(X, pX, tol= 1e-8):
     """
     Parámetros:
-    X: matriz
-    pX: matriz
+    X: matriz n x p
+    pX: matriz p x n
     tol: tolerancia para comparar números
 
     Retorna: True si las dos matrices cumplen las 4 condiciones de Moore-Penrose, sino False.
@@ -1562,20 +1582,25 @@ def esPseudoInversa(X, pX, tol= 1e-8):
         return False
     
     # para que sea pseudo inversa debe cumplir las 4 condiciones
+
+    # 1)  X @ pX @ X = X
     pXX = multMat(pX,X)
     XpXX = multMat(X, pXX)
     if not matricesIgualesTP(X, XpXX, tol):
         return False
     
+    # 2)  pX @ X @ pX = pX
     XpX = multMat(X,pX)
     pXXpX = multMat(pX,XpX)
     if not matricesIgualesTP(pXXpX,pX, tol):
         return False
     
+    # 3)  (X @ pX)t = X @ pX
     XpXt = traspuesta(XpX)
     if not matricesIgualesTP(XpXt, XpX, tol):
         return False
     
+    # 4)  (pX @ X)t = pX @ X
     pXXt = traspuesta(pXX)
     if not matricesIgualesTP(pXXt, pXX, tol):
         return False
