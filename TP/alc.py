@@ -1473,7 +1473,7 @@ def pinvEcuacionesNormales(X,L,Y):
     Retorna: W
     """
     # Resolvemos V (XXt) = Xt, reemplazamos XXt por su descomposición Cholesky obteniendo :
-    # V(LLt) = xt, si trasponemos de ambos lados =>  LLt Vt = X
+    # V(LLt) = Xt, si trasponemos de ambos lados =>  LLt Vt = X
     Lt = traspuesta(L)
     # resolvemos el sistema triangular
     Z = res_tri_matricial(L, X, inferior= True)
@@ -1507,7 +1507,7 @@ def pinvSVD(U, S, V, Y):
         if abs(S[i]) > 1e-15:
             pS[i,i] = 1.0 / S[i]
     
-    # para obtener W resolvemos  W = Y @ V @ pS @ UT
+    # para obtener W resolvemos  W = Y @ V @ pS @ Ut
     Ut = traspuesta(U)
     pSUt = multMat(pS,Ut)
     pX = multMat(V, pSUt)
