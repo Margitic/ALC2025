@@ -1071,13 +1071,14 @@ def svd_reducida(A, k="max", tol=1e-15):
 
     vals = []
     vecs = []
+    # recorremos D y vamos guardando los valores singulares no nulos en vals y sus respectivos vectores en vecs
     for i in range(len(D)):
         if np.abs(D[i][i]) > tol:
             sigma = np.sqrt(D[i][i])
             vals.append(sigma)
             vecs.append([S[j][i] for j in range(len(S))])
 
-    # ordenamos los pares autovalor autovector de menor a mayor
+    # ordenamos los pares autovalor autovector de mayor a menor
     pares = sorted(zip(vals, vecs), key=lambda x: -x[0]) 
     vals = [p[0] for p in pares]
     vecs = [p[1] for p in pares]
@@ -1100,6 +1101,7 @@ def svd_reducida(A, k="max", tol=1e-15):
                 V[i][j] = vecs[j][i]
 
         B = multMat(A, V)
+        # usamos QR para normalizar las columnas de B
         Q, _ = QR_con_HH(B, tol)
         U = Q[:, :r]
     else:
@@ -1114,7 +1116,7 @@ def svd_reducida(A, k="max", tol=1e-15):
 
     return U, Sigma, V
 
-"""                                    Trabajo Práctico: Red Neuronal Lineal                                  """
+"""                                    Trabajo Práctico: Red Neuronal Lineal                                   """
 
 
 " Sección de funciones auxiliares "
@@ -1278,21 +1280,17 @@ def multMatTP(A, B):
     r = B.shape[0]        
     n = B.shape[1] 
 
-   
     if p != r:
         return None
     
-    
     C = np.zeros((m, n), dtype=np.float32)
 
- 
     for i in range(m):
- 
         Ai = A[i, :]  
         Ci = C[i, :]
         for k in range(p):
-            
             Ci += Ai[k] * B[k, :]
+
     return C
 
 def tlTP(A, tol, v):
@@ -1406,9 +1404,8 @@ def diagRHTP(A, tol=1e-05, K=50):
         temp1 = multMatTP(A, Hv1)
         B = multMatTP(Hv1, temp1)
         
-
         C = B[1:, 1:]  
-        #esto elimina errores de redondeo que nos hacia perder matrices simetricas
+        #esto elimina errores de redondeo que nos hacía perder matrices simétricas
         for i in range(C.shape[0]):
             for j in range(i + 1, C.shape[1]):
                 avg = 0.5 * (C[i, j] + C[j, i])
@@ -1466,7 +1463,7 @@ def svd_reducidaTP(A, k="max", tol=1e-05):
     vals = []
     vecs = []
     
-    
+    # recorremos D y vamos guardando los valores singulares no nulos en vals y sus respectivos vectores en vecs
     for i in range(D.shape[0]):
         if abs(D[i, i]) > tol:  
             sigma = np.sqrt(D[i, i])  
@@ -1482,7 +1479,8 @@ def svd_reducidaTP(A, k="max", tol=1e-05):
     if k != "max" and len(vals) > k:
         vals = vals[:k]  
         vecs = vecs[:k]  
-        
+
+    # Sigma array de valores singulares    
     Sigma = np.array(vals, dtype=np.float32)
     r = len(Sigma)
     
@@ -1496,7 +1494,7 @@ def svd_reducidaTP(A, k="max", tol=1e-05):
         # usamos np.column_stack para unir más rápido los autovectores
         V = np.column_stack(vecs).astype(np.float32)  
         B = multMatTP(A, V)
-        
+        # normalizamos las columnas de B dividiendo por Sigma
         U = B / Sigma.reshape(1, -1)  
     else:
         # calculamos primero U
