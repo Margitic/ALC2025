@@ -1355,6 +1355,10 @@ def metpot2kTP(A, tol=1e-05, K=50):
 
     return v_tilde, lambda_, iteraciones
 
+# Luego de varias pruebas, llegamos a que los mínimos valores que dan buenos resultados son tol = 1e-05 y K = 50.
+# Estos fueron los paraémetros usados para calcular la descomposición SVD de X_train con todos sus autovalores 
+# del subset de 500 perros y 500 gatos (matriz 1536 x 1000)
+
 def diagRHTP(A, tol=1e-05, K=50):
     """
     Parámetros:
