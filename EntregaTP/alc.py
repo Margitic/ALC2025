@@ -1,7 +1,7 @@
 import numpy as np
 import os              
 import sys
-sys.setrecursionlimit(4000)
+sys.setrecursionlimit(6000)
 """"
 GRUPO: MatricialesIPYNB
 Integrantes: 
@@ -1721,17 +1721,16 @@ def pinvSVD(U, S, V, Y):
     
     Retorna: W de tamaño m x n
     """
-    n = U.shape[0]  # numero de filas de X
+    n = min(S.shape)
     
     # Construimos sigma como matriz diagonal n x n con los valores singulares
     Sigma1 = np.zeros((n, n), dtype=np.float32)
     for i in range(n):
         Sigma1[i, i] = S[i, i]
-    
     pS = np.zeros((n, n), dtype=np.float32)
     for i in range(n):
-        if abs(S[i,i]) > 1e-15:
-            pS[i, i] = 1.0 / S[i,i]
+        if abs(Sigma1[i,i]) > 1e-15:
+            pS[i, i] = 1.0 / Sigma1[i,i]
     
     # U = [U1 U2] donde U1 = U (ya que U es n x n)
     # V = [V1 V2] donde V1 son las primeras n columnas, V2 las restantes p-n columnas
@@ -1941,9 +1940,3 @@ def calcular_metricas(M, nombre_metodo):
         'TP': TP, 'FN': FN, 'FP': FP, 'TN': TN
     }
 
-
-X_train_mitad, Y_train_mitad, X_val_mitad, Y_val_mitad = cargarDataset(carpeta, subset_size=50)
-print(X_train_mitad)
-U, S, V = svd_completaTP(X_train_mitad, tol = 1e-05)  
-print(S)
-print(V)
