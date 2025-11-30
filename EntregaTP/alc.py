@@ -717,23 +717,23 @@ def QR_con_GS(A,tol=1e-12):
 def QR_con_HH(A,tol=1e-12):
     """
     Parámetros:
-    A: una matriz de m x n (m>=n)
+    A: una matriz de m x n 
     tol: la tolerancia con la que se filtran elementos nulos en R
     Retorna: matrices Q y R calculadas con reflexiones de Householder.
-             Si la matriz A no cumple m>=n, debe retornar None
     """
     A = np.array(A, dtype=float)
     m, n = A.shape
     # chequeamos que A tenga más o igual filas que columnas
-    if m < n or esVacia(A):
+    if esVacia(A):
       return None
 
     # inicializamos variables
+    minimo = min(m,n)
     R = A.copy()
     Q = identidad(m)
 
     # para cada columna k, creamos una reflexión de Householder
-    for k in range(n):
+    for k in range(minimo):
       x = R[k:m, k]
       norma_x = norma(x, 2)                        # calculamos la norma 2 de x
 
@@ -762,8 +762,12 @@ def QR_con_HH(A,tol=1e-12):
             fila = Q[i, k:m]
             dot = dotProduct(fila, u)
             Q[i, k:m] = fila - 2* dot * u
+    
+    # Devolvemos version reducida
+    Q_reducida = Q[:, :minimo]
+    R_reducida = R[:minimo, :]
             
-    return Q, R
+    return Q_reducida, R_reducida
 
 
 def calculaQR(A, metodo='RH', tol=1e-12):
@@ -1199,9 +1203,8 @@ def calculaCholesky(A, tol = 1e-10):
     for i in range(n):
         D[i,i] = (D[i,i])**0.5
     R = multMat(L,D)
-    Rt = traspuesta(R)
 
-    return R, Rt
+    return R
 
 def QR_con_GSTP(A,tol=1e-12):
     """
@@ -1470,7 +1473,7 @@ def svd_reducidaTP(A, k="max", tol=1e-05):
     # recorremos D y vamos guardando los valores singulares no nulos en vals y sus respectivos vectores en vecs
     for i in range(D.shape[0]):
         if abs(D[i, i]) > tol:  
-            sigma = np.sqrt(D[i, i])  
+            sigma = np.sqrt(abs(D[i, i]))  
             vals.append(sigma)
             vecs.append(S[:, i])  
     # ordenamos autovalores y autovectores de mayor a menor
@@ -1507,6 +1510,72 @@ def svd_reducidaTP(A, k="max", tol=1e-05):
         
         V = B / Sigma.reshape(1, -1)  
 
+    return U, Sigma, V
+
+def svd_completaTP(A, tol=1e-05):
+    """
+    Calcula la descomposición SVD completa de una matriz A
+    
+    Parámetros:
+    A: matriz de m x n
+    tol: tolerancia para valores singulares cero
+    
+    Retorna:
+    U: matriz m x m ortogonal
+    Sigma: matriz m x n diagonal con valores singulares
+    V: matriz n x n ortogonal
+    """
+    A = A.astype(np.float32)
+    m, n = A.shape
+    
+    if esVacia(A):
+        return (np.eye(m, dtype=np.float32),
+                np.zeros((m, n), dtype=np.float32),
+                np.eye(n, dtype=np.float32))
+    
+    # aprovechamos SVD reducida para obtener las bases iniciales
+    U_red, S_red, V_red = svd_reducidaTP(A, k="max", tol=tol)
+    r = len(S_red)  # Numero de valores singulares no nulos
+    
+    # Completamos U (m x m)
+    if U_red.shape[1] == m:
+        U = U_red.astype(np.float32)
+    else:
+        # Creamos la matriz aumentada (U_red | I) para completar la base
+        identidad_m = identidad(m).astype(np.float32)
+        # Tomamos solo las columnas necesarias de la identidad
+        columnas_faltantes = m - U_red.shape[1]
+        identidad_complemento = identidad_m[:, :columnas_faltantes].astype(np.float32)
+        
+        # Construimos la matriz U para completar r
+        U_complete = np.hstack([U_red, identidad_complemento]).astype(np.float32)
+        
+        # ortogonalizamos usando GS
+        U, _ = QR_con_GSTP(U_complete, tol)
+        U = U.astype(np.float32)
+    
+    # Completamos V (n x n)
+    if V_red.shape[1] == n:
+        V = V_red.astype(np.float32)
+    else:
+        # Creamos la matriz aumentada (V_red | I) para completar la base
+        identidad_n = identidad(n).astype(np.float32)
+        # Tomamos solo las columnas necesarias de la identidad
+        columnas_faltantes = n - V_red.shape[1]
+        identidad_complemento = identidad_n[:, :columnas_faltantes].astype(np.float32)
+        
+        # Construimos la matriz V para completar 
+        V_complete = np.hstack([V_red, identidad_complemento]).astype(np.float32)
+        
+        # ortogonalizamos usando GS
+        V, _ = QR_con_GSTP(V_complete, tol)
+        V = V.astype(np.float32)
+    
+    # Construimos la matriz Sigma
+    Sigma = np.zeros((m, n), dtype=np.float32)
+    for i in range(min(r, m, n)):
+        Sigma[i, i] = S_red[i]
+    
     return U, Sigma, V
 
 
@@ -1608,7 +1677,8 @@ def pinvEcuacionesNormales(X,L,Y):
     return W
 
 # 3
-
+'''
+version vieja
 def pinvSVD(U, S, V, Y):
     """
     Calcula W usando la descomposición SVD de X_train
@@ -1637,9 +1707,45 @@ def pinvSVD(U, S, V, Y):
     W = multMat(Y,pX)
 
     return W
+'''
 
+def pinvSVD(U, S, V, Y):
+    """
+    Calcula W usando la descomposición SVD de X_train
+    
+    Parámetros:
+    U: matriz n x n de la SVD de X (n x p) con n < p y rango completo
+    S: vector de longitud n con los valores singulares  
+    V: matriz p x p de la SVD de X
+    Y: matriz m x p de targets de entrenamiento
+    
+    Retorna: W de tamaño m x n
+    """
+    n = U.shape[0]  # numero de filas de X
+    
+    # Construimos sigma como matriz diagonal n x n con los valores singulares
+    Sigma1 = np.zeros((n, n), dtype=np.float32)
+    for i in range(n):
+        Sigma1[i, i] = S[i, i]
+    
+    pS = np.zeros((n, n), dtype=np.float32)
+    for i in range(n):
+        if abs(S[i,i]) > 1e-15:
+            pS[i, i] = 1.0 / S[i,i]
+    
+    # U = [U1 U2] donde U1 = U (ya que U es n x n)
+    # V = [V1 V2] donde V1 son las primeras n columnas, V2 las restantes p-n columnas
+    V1 = V[:, :n]   # V1: p x n
+    
+    VpS = multMat(V1, pS)  # p x n
+    Ut = traspuesta(U)  
+    pX = multMat(VpS, Ut) 
+    W = multMat(Y, pX)  
+    
+    return W
 # 4
-
+'''
+version vieja
 def pinvHouseHolder(Q, R, Y):
     """
     Calcula W usando la descomposición QR HH de Xt
@@ -1659,6 +1765,28 @@ def pinvHouseHolder(Q, R, Y):
     Qt_reducida = traspuesta(Q_reducida)
     # Llamamos pX a la pseudoinversa de X y resolvemos pX @ Rt = Q
     pXt = res_tri_matricial(R_reducida, Qt_reducida, inferior=False)
+    # obtenemos pXt, como necesitamos pX trasponemos
+    pX = traspuesta(pXt)
+    # luego W = Y @ pX
+    W = multMat(Y, pX)
+    
+    return W
+'''
+
+def pinvHouseHolder(Q, R, Y):
+    """
+    Calcula W usando la descomposición QR HH de Xt
+
+    Parámetros:
+    Q, R: descomposición QR via housholder de Xt ( X es n x p con n < p de rg(X) = n)
+    Y: matriz m x p de targets de entrenamiento
+
+    Retorna: W
+    """
+
+    Qt = traspuesta(Q)
+    # Llamamos pX a la pseudoinversa de X y resolvemos pX @ Rt = Q
+    pXt = res_tri_matricial(R, Qt, inferior=False)
     # obtenemos pXt, como necesitamos pX trasponemos
     pX = traspuesta(pXt)
     # luego W = Y @ pX
@@ -1813,3 +1941,9 @@ def calcular_metricas(M, nombre_metodo):
         'TP': TP, 'FN': FN, 'FP': FP, 'TN': TN
     }
 
+
+X_train_mitad, Y_train_mitad, X_val_mitad, Y_val_mitad = cargarDataset(carpeta, subset_size=50)
+print(X_train_mitad)
+U, S, V = svd_completaTP(X_train_mitad, tol = 1e-05)  
+print(S)
+print(V)
