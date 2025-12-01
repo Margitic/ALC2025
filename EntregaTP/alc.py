@@ -1190,7 +1190,7 @@ def calculaCholesky(A, tol = 1e-10):
     A: matriz n x n
     tol: tolerancia para comparar dos números
 
-    Retorna: R y Rt de la descomposción de Cholesky de A
+    Retorna: R de la descomposción de Cholesky de A
     """
     if not esSDP(A,tol):
         return None
@@ -1665,7 +1665,7 @@ def pinvEcuacionesNormales(X,L,Y):
     #  reemplazamos XXt por su descomposición Cholesky obteniendo :
     # V(LLt) = xt, si trasponemos de ambos lados =>  LLt Vt = X
     Lt = traspuesta(L)
-    # resolvemos el sistema triangula
+    # resolvemos el sistema triangular
     Z = res_tri_matricial(L, X, inferior= True)
     # asi llegamos a Lt Vt = Z
     Vt = res_tri_matricial(Lt, Z, inferior= False)  
