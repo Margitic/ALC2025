@@ -1648,8 +1648,8 @@ def cargarDataset(carpeta, subset_size=None):
 
 # 2
 
-# Asumimos matriz m x n con n < p de rango fila completo
-
+'''# Asumimos matriz m x n con n < p de rango fila completo
+Version vieja
 def pinvEcuacionesNormales(X,L,Y):
     """
     Calcula W usando las ecuaciones normales
@@ -1675,7 +1675,57 @@ def pinvEcuacionesNormales(X,L,Y):
     W = multMat(Y,V)
 
     return W
+'''
+def pinvEcuacionesNormales(X, L, Y):
+    if esVacia(X) or esVacia(Y):
+        return None
+    n, p = X.shape
+    m = Y.shape[1]
+    if m != p:
+        return None
 
+    if n > p:
+        # resolvemos (XtX) U = Xt
+        # reemplazamos XtX por su descomposición Cholesky
+        # LLt U = Xt
+        Xt = traspuesta(X)
+        Z = res_tri_matricial(L, Xt, inferior= True)
+        Lt = traspuesta(L)
+        U = res_tri_matricial(Lt, Z, inferior= False)
+        W = multMat(Y,U)
+
+    elif n < p:
+        # Resolvemos V (XXt) = Xt,
+        #  reemplazamos XXt por su descomposición Cholesky obteniendo :
+        # V(LLt) = xt, si trasponemos de ambos lados =>  LLt Vt = X
+        Lt = traspuesta(L)
+        # resolvemos el sistema triangula
+        Z = res_tri_matricial(L, X, inferior= True)
+        # asi llegamos a Lt Vt = Z
+        Vt = res_tri_matricial(Lt, Z, inferior= False)  
+        # si despejamos nuevamente obtenemos Vt 
+        V = traspuesta(Vt) 
+        # trasponemos Vt, luego W = YV    
+        W = multMat(Y,V)
+    else:
+        '''opcion A
+        # pX = inversa(X)
+        Xinv = inversa(X)
+        W = multMat(Y, Xinv)
+        '''
+        #opcion B
+        #resolvemos el sistema XtWt = Yt
+        Xt = traspuesta(X)
+        Yt = traspuesta(Y)
+        #Usamos QR para descomponer Xt = QR
+        Q, R = QR_con_GSTP(Xt)
+        #Q matriz ortogonal por lo tanto Q-1 = Qt
+        Qt = traspuesta(Q)
+        QtY = multMat(Qt, Yt)
+        Wt = res_tri_matricial(R, QtY, inferior=False)
+        W = traspuesta(Wt)
+
+    return W
 # 3
 '''
 version vieja
