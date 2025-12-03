@@ -1,0 +1,39 @@
+Ejercicio 2
+-----------
+La funcion calculaCholesky debe devolver una sola matriz, no R y Rt.
+Para la re-entrega, tomen en cuenta los otros casos del algoritmos, o sea para n == p, etc.
+
+def calculaCholesky linea 1187 ahora solo devuelve R
+
+def pinvEcuacionesNormales linea 1679 fue modificada para incluir los 3 casos e implementar todo el algoritmo 1
+dado en el tp, arriba de la misma dejamos comentada la version anterior para facil comparación
+
+Ejercicio 3
+-----------
+(parte 1 fue lo que charlamos en la defensa y esta explicado en la comparacion de metodos svd en el informe)
+2. En el pseudocodigo se indica que hagan descomposiciones de las matrices U, S y V completas, dada la naturaleza rectangular de Xt.
+Rehacer siguiendo los lineamientos del pseudo codigo para la reentrega.
+
+def svd_completaTP linea 1515 implementamos una version de svd completa, la cual se basa en svd_reducidaTP, la misma se encarga
+de extender U y V en caso de ser necesario para dado X m x n obtener U m x m y V n x n matrices ortogonales, tambien
+transforma sigma de un array de valores singulares a la matriz m x n con los valores singulares en la "diagonal".
+ En consecuencia también modificamos def pinvSVD linea 1762 para que acepte las nuevas matrices U S V brindadas por svd_completaTP,
+ arriba de la misma dejamos comentada la version anterior, la nueva pinvSVD cumple con el algoritmo 2 brindado en el TP.
+
+
+Ejercicio 4
+-----------
+La función QR_con_HH también debe servir para matrices rectangulares anchas (n < p).
+Además, conviene que devuelva directamente la versión reducida.
+
+QR_con_HH linea 717 ahora acepta matrices anchas, ademas devuelve directamente la version reducida tal cual se pidió,
+se modifico def pinvHouseHolder linea 1825 acordemente, se dejo arriba la version anterior para comparar.
+
+Ejercicio 6
+-----------
+El análisis es muy completo.
+Comparan métricas diferentes e implementan un aprendizaje en un set limitado por un tema de tiempo de cómputo.
+Presentan todo en gráficos y tablas (matrices de confusion).
+La visualización de las métricas podrían hacerse en tabla con valores, ya que quedan un poco pequeños las cifras sobre las barras. De todas maneras las diferencias son mínimas.
+
+Se agregaron tablas comparando los resultados de las metricas justo debajo de ambas graficas para mayor facilidad de lectura.
