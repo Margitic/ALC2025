@@ -723,7 +723,7 @@ def QR_con_HH(A,tol=1e-12):
     """
     A = np.array(A, dtype=float)
     m, n = A.shape
-    # chequeamos que A tenga más o igual filas que columnas
+    
     if esVacia(A):
       return None
 
@@ -1535,43 +1535,43 @@ def svd_completaTP(A, tol=1e-05):
     
     # aprovechamos SVD reducida para obtener las bases iniciales
     U_red, S_red, V_red = svd_reducidaTP(A, k="max", tol=tol)
-    r = len(S_red)  # Numero de valores singulares no nulos
+    r = len(S_red)  # cantidad de valores singulares no nulos
     
-    # Completamos U (m x m)
+    # completamos U (m x m)
     if U_red.shape[1] == m:
         U = U_red.astype(np.float32)
     else:
-        # Creamos la matriz aumentada (U_red | I) para completar la base
+        # creamos la matriz aumentada (U_red | I) para completar la base
         identidad_m = identidad(m).astype(np.float32)
-        # Tomamos solo las columnas necesarias de la identidad
+        # tomamos solo las columnas necesarias de la identidad
         columnas_faltantes = m - U_red.shape[1]
         identidad_complemento = identidad_m[:, :columnas_faltantes].astype(np.float32)
         
-        # Construimos la matriz U para completar r
+        # agrupamos U con las columnas restantes de identidad
         U_complete = np.hstack([U_red, identidad_complemento]).astype(np.float32)
         
         # ortogonalizamos usando GS
         U, _ = QR_con_GSTP(U_complete, tol)
         U = U.astype(np.float32)
     
-    # Completamos V (n x n)
+    # completamos V (n x n)
     if V_red.shape[1] == n:
         V = V_red.astype(np.float32)
     else:
-        # Creamos la matriz aumentada (V_red | I) para completar la base
+        # creamos la matriz aumentada (V_red | I) para completar la base
         identidad_n = identidad(n).astype(np.float32)
-        # Tomamos solo las columnas necesarias de la identidad
+        # tomamos solo las columnas necesarias de la identidad
         columnas_faltantes = n - V_red.shape[1]
         identidad_complemento = identidad_n[:, :columnas_faltantes].astype(np.float32)
         
-        # Construimos la matriz V para completar 
+        # agrupamos V con las columnas restantes de identidad
         V_complete = np.hstack([V_red, identidad_complemento]).astype(np.float32)
         
         # ortogonalizamos usando GS
         V, _ = QR_con_GSTP(V_complete, tol)
         V = V.astype(np.float32)
     
-    # Construimos la matriz Sigma
+    # construimos la matriz Sigma
     Sigma = np.zeros((m, n), dtype=np.float32)
     for i in range(min(r, m, n)):
         Sigma[i, i] = S_red[i]
@@ -1677,6 +1677,16 @@ def pinvEcuacionesNormales(X,L,Y):
     return W
 '''
 def pinvEcuacionesNormales(X, L, Y):
+    """
+    Calcula W usando las ecuaciones normales
+
+    Parámetros:
+    X: matriz de embeddings de entrenamiento n x p rango completo
+    L: L de Cholesky según el caso que corresponda
+    Y: matriz m x p de targets de entrenamiento
+
+    Retorna: W
+    """
     if esVacia(X) or esVacia(Y):
         return None
     n, p = X.shape
@@ -1696,10 +1706,10 @@ def pinvEcuacionesNormales(X, L, Y):
 
     elif n < p:
         # Resolvemos V (XXt) = Xt,
-        #  reemplazamos XXt por su descomposición Cholesky obteniendo :
+        # reemplazamos XXt por su descomposición Cholesky obteniendo :
         # V(LLt) = xt, si trasponemos de ambos lados =>  LLt Vt = X
         Lt = traspuesta(L)
-        # resolvemos el sistema triangula
+        # resolvemos el sistema triangular
         Z = res_tri_matricial(L, X, inferior= True)
         # asi llegamos a Lt Vt = Z
         Vt = res_tri_matricial(Lt, Z, inferior= False)  
@@ -1708,21 +1718,23 @@ def pinvEcuacionesNormales(X, L, Y):
         # trasponemos Vt, luego W = YV    
         W = multMat(Y,V)
     else:
-        '''opcion A
+        '''opción A
         # pX = inversa(X)
         Xinv = inversa(X)
         W = multMat(Y, Xinv)
         '''
-        #opcion B
-        #resolvemos el sistema XtWt = Yt
+        #opción B
+        #resolvemos el sistema WX = Y, si trasponemos de ambos lados XtWt = Yt
         Xt = traspuesta(X)
         Yt = traspuesta(Y)
         #Usamos QR para descomponer Xt = QR
         Q, R = QR_con_GSTP(Xt)
-        #Q matriz ortogonal por lo tanto Q-1 = Qt
+        # QRWt = Yt
+        # Q matriz ortogonal por lo tanto Q-1 = Qt
         Qt = traspuesta(Q)
-        QtY = multMat(Qt, Yt)
-        Wt = res_tri_matricial(R, QtY, inferior=False)
+        QtYt = multMat(Qt, Yt)
+        # RWt = QtYt
+        Wt = res_tri_matricial(R, QtYt, inferior=False)
         W = traspuesta(Wt)
 
     return W
@@ -1765,7 +1777,7 @@ def pinvSVD(U, S, V, Y):
     
     Parámetros:
     U: matriz n x n de la SVD de X (n x p) con n < p y rango completo
-    S: vector de longitud n con los valores singulares  
+    S: matriz n x p con los valores singulares
     V: matriz p x p de la SVD de X
     Y: matriz m x p de targets de entrenamiento
     
@@ -1773,10 +1785,13 @@ def pinvSVD(U, S, V, Y):
     """
     n = min(S.shape)
     
-    # Construimos sigma como matriz diagonal n x n con los valores singulares
+    # construimos sigma como matriz diagonal n x n con los valores singulares
     Sigma1 = np.zeros((n, n), dtype=np.float32)
     for i in range(n):
         Sigma1[i, i] = S[i, i]
+
+    # pS es la pseudoinversa de Sigma1 (contiene los valores singulares), se obtiene reemplazando los elementos 
+    # no nulos Sigma1[i,i] en la diagonal por 1/Sigma1[i,i]
     pS = np.zeros((n, n), dtype=np.float32)
     for i in range(n):
         if abs(Sigma1[i,i]) > 1e-15:
@@ -1785,7 +1800,8 @@ def pinvSVD(U, S, V, Y):
     # U = [U1 U2] donde U1 = U (ya que U es n x n)
     # V = [V1 V2] donde V1 son las primeras n columnas, V2 las restantes p-n columnas
     V1 = V[:, :n]   # V1: p x n
-    
+
+    # para obtener W resolvemos W = Y @ pX donde pX = V1 @ pS @ Ut
     VpS = multMat(V1, pS)  # p x n
     Ut = traspuesta(U)  
     pX = multMat(VpS, Ut) 
@@ -1832,9 +1848,9 @@ def pinvHouseHolder(Q, R, Y):
 
     Retorna: W
     """
-
     Qt = traspuesta(Q)
     # Llamamos pX a la pseudoinversa de X y resolvemos pX @ Rt = Q
+    # si trasponemos de ambos lados => R @ pXt = Qt
     pXt = res_tri_matricial(R, Qt, inferior=False)
     # obtenemos pXt, como necesitamos pX trasponemos
     pX = traspuesta(pXt)
