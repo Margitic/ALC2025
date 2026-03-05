@@ -1,4 +1,11 @@
 
+parametros = {
+    '200g.txt': [3, 1.6, 1, 0],
+    '150g.txt': [2, 1.6, 1, 0.15],
+    '80g.txt': [2, 2, 2, 2],
+    '40g.txt': [1, 1, 1.5, 1],
+    '100g.txt': [2, 1.6, 2, 0.15],
+    }
 eje_x = []
 eje_y = []
 
@@ -10,43 +17,21 @@ for señal in datos.keys():
     x_datos = datos[señal][:,0][a:b]
     y_datos = datos[señal][:,1][a:b]
     # Parámetros iniciales con los que vamos a iniciar el proceso de fiteo
-    parametros_iniciales=parametros[señal]
+    parametros_iniciales = parametros[señal]
     frec, err, residuos = ajusteParámetros(x_datos, y_datos, parametros_iniciales, señal)
-    x_modelo  = x_datos.copy()
-    eje_x.append(x_modelo)
-    eje_y.append(parametros)
-
-
-plt.subplots(figsize=(10,8))
-   
-plt.plot(eje_x[0], modelo(eje_x[0], eje_y[0]), color='purple', label='m = 200 g')
-plt.plot(eje_x[1], modelo(eje_x[1], eje_y[1]), color='red', label='m = 150 g')
-plt.plot(eje_x[2], modelo(eje_x[2], eje_y[2]), color='blue', label='m = 80 g')
-plt.plot(eje_x[3], modelo(eje_x[3], eje_y[3]), color='green', label='m = 40 g')
-plt.plot(eje_x[4], modelo(eje_x[4], eje_y[4]), color='green', label='m = 10 g')
-plt.set_ylabel('señal [V]')
-plt.legend(loc='best')
-plt.grid(ls=':')
-
-plt.show()
+    eje_x.append(x_datos)
+    eje_y.append(parametros)    
 
 200g.txt
 Traceback (most recent call last):
 
-  File "C:\Users\Publico.LABORATORIOS\Desktop\tp6\main(actualizado).py", line 455, in <module>
-    parametros_iniciales=parametros[señal]
+  File "C:\Users\Publico.LABORATORIOS\Desktop\tp6\main(actualizado).py", line 463, in <module>
+    frec, err, residuos = ajusteParámetros(x_datos, y_datos, parametros_iniciales, señal)
 
-IndexError: only integers, slices (`:`), ellipsis (`...`), numpy.newaxis (`None`) and integer or boolean arrays are valid indices
+  File "C:\Users\Publico.LABORATORIOS\Desktop\tp6\main(actualizado).py", line 462, in ajusteParámetros
+    parametros_iniciales = parametros[señal]
 
-
-
-
-
-
-
-
-
-
+AttributeError: 'numpy.ndarray' object has no attribute 'plot'
 
 
 
