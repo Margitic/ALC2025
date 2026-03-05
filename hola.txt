@@ -1,3 +1,44 @@
+parametros_iniciales_dict = {
+    '200g.txt': [3, 1.6, 1, 0],
+    '150g.txt': [2, 1.6, 1, 0.15],
+    '80g.txt':  [2, 2, 2, 2],
+    '40g.txt':  [1, 1, 1.5, 1],
+    '100g.txt': [2, 1.6, 2, 0.15],
+}
+
+eje_x = []
+eje_y = []      # acá guardaremos los parámetros ajustados
+nombres = []
+
+for señal in datos.keys():
+    a, b = 200, 300
+    print(señal)
+    x_datos = datos[señal][:, 0][a:b]
+    y_datos = datos[señal][:, 1][a:b]
+    p0 = parametros_iniciales_dict[señal]
+    
+    # Llamada a la función ajusteParámetros
+    # Asegurate de que devuelva (frec, err, residuos, parametros_optimos)
+    frec, err, residuos, params_opt = ajusteParámetros(x_datos, y_datos, p0, señal)
+    
+    eje_x.append(x_datos)
+    eje_y.append(params_opt)   # guardamos los parámetros ajustados
+    nombres.append(señal)
+
+# Graficar todas las curvas juntas
+plt.figure(figsize=(12, 8))
+colores = ['purple', 'red', 'blue', 'green', 'orange']
+
+for i, (x, params, nombre) in enumerate(zip(eje_x, eje_y, nombres)):
+    y_modelo = modelo(x, *params)   # modelo() debe estar definida
+    plt.plot(x, y_modelo, color=colores[i], label=f'm = {nombre}')
+
+plt.xlabel('Tiempo [s]')
+plt.ylabel('Señal [V]')
+plt.legend(loc='best')
+plt.grid(True, linestyle=':', alpha=0.7)
+plt.tight_layout()
+plt.show()
 
 parametros = {
     '200g.txt': [3, 1.6, 1, 0],
