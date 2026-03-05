@@ -1,3 +1,70 @@
+
+figure(etc)
+
+plt.subplot(1,2,1)
+plt.hist(residuos1, bins=5, edgecolor='black', alpha=0.7, density=True)
+plt.xlabel('Residuos [s$^2$]', fontsize=15)
+plt.ylabel('Densidad', fontsize=15)
+plt.grid(True, linestyle=':', color='lightgray')
+x_norm = np.linspace(min(residuos1), max(residuos1), 100)
+y_norm = norm.pdf(x_norm, np.mean(residuos1), np.std(residuos1))
+plt.plot(x_norm, y_norm, 'r-', label='Distribución normal ajustada')
+
+
+
+plt.subplot(1,2,2)
+plt.hist(residuos2, bins=5, edgecolor='black', alpha=0.7, density=True)
+plt.xlabel('Residuos [s$^2$]', fontsize=15)
+plt.ylabel('Densidad', fontsize=15)
+plt.grid(True, linestyle=':', color='lightgray')
+x_norm = np.linspace(min(residuos2), max(residuos2), 100)
+y_norm = norm.pdf(x_norm, np.mean(residuos2), np.std(residuos2))
+plt.plot(x_norm, y_norm, 'r-', label='Distribución normal ajustada')
+
+
+plt.subplot(2,2,1)
+plt.hist(residuos3, bins=5, edgecolor='black', alpha=0.7, density=True)
+plt.xlabel('Residuos [s$^2$]', fontsize=15)
+plt.ylabel('Densidad', fontsize=15)
+plt.grid(True, linestyle=':', color='lightgray')
+x_norm = np.linspace(min(residuos3), max(residuos3), 100)
+y_norm = norm.pdf(x_norm, np.mean(residuos3), np.std(residuos3))
+plt.plot(x_norm, y_norm, 'r-', label='Distribución normal ajustada')
+
+
+plt.subplot(2,2,2)
+plt.hist(residuos4, bins=5, edgecolor='black', alpha=0.7, density=True)
+plt.xlabel('Residuos [s$^2$]', fontsize=15)
+plt.ylabel('Densidad', fontsize=15)
+plt.grid(True, linestyle=':', color='lightgray')
+x_norm = np.linspace(min(residuos4), max(residuos4), 100)
+y_norm = norm.pdf(x_norm, np.mean(residuos4), np.std(residuos4))
+plt.plot(x_norm, y_norm, 'r-', label='Distribución normal ajustada')
+
+
+plt.legend()
+plt.tight_layout()
+plt.show()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
