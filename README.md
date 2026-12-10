@@ -51,14 +51,14 @@ Nuestra SVD resultó el cuello de botella (por las llamadas recursivas de `diagR
 
 ```
 ALC2025/
-├── alc.py                     # Biblioteca con todas las funciones del TP y del laboratorio
-├── Matriciales.ipynb          # Notebook: evaluación, matrices de confusión, métricas y síntesis
-├── cats_and_dogs/             # Dataset de embeddings (no incluido, ver más abajo)
-├── W_calculadas_*.npz         # Pesos W precalculados (evitan recomputar horas de SVD)
+├── alc.py                      # Biblioteca con todas las funciones del TP y del laboratorio (versión de la reentrega)
+├── Matriciales.ipynb           # Notebook: evaluación, matrices de confusión, métricas, tiempos y síntesis
+├── cats_and_dogs/              # Embeddings de EfficientNet (train/ y val/, cada una con cats/ y dogs/)
+├── W_calculadas_menos_SVD.npz  # Pesos W precalculados con Cholesky, Gram-Schmidt y Householder
 ├── docs/
 │   ├── enunciado_tp2c2025.pdf
 │   ├── slides_presentacion_TP.pdf
-│   └── cambios_reentrega.txt  # Cambios realizados para la reentrega
+│   └── cambios_reentrega.txt   # Cambios realizados para la reentrega
 ├── requirements.txt
 └── README.md
 ```
@@ -67,14 +67,16 @@ ALC2025/
 
 1. Clonar el repositorio e instalar dependencias:
    ```bash
+   git clone https://github.com/Margitic/ALC2025.git
+   cd ALC2025
    pip install -r requirements.txt
    ```
-2. Descargar el dataset de embeddings (`dataset.zip` del template de la materia) y descomprimirlo como carpeta `cats_and_dogs/` junto a `alc.py`, con las subcarpetas `train/` y `val/`, cada una con `cats/` y `dogs/`.
-3. Abrir `Matriciales.ipynb` y ejecutarlo. Por defecto carga los `W` guardados en los `.npz`. El notebook incluye también el código para recalcular todo desde cero (la SVD propia tarda varias horas).
+2. Abrir `Matriciales.ipynb` desde la carpeta del repo. El notebook ya incluye los gráficos y resultados guardados, así que se puede leer directamente en GitHub sin ejecutar nada.
+3. Para reproducirlo: la segunda celda de código recalcula todas las `W` desde cero con las implementaciones propias, lo que lleva varias horas (sobre todo la SVD). Los pesos de Cholesky, Gram-Schmidt y Householder están guardados en `W_calculadas_menos_SVD.npz` y se pueden cargar con `np.load` para evitar ese cálculo.
 
 ## Dataset
 
-Embeddings de EfficientNet precalculados para imágenes de perros y gatos, provistos por la cátedra: 1536 dimensiones por imagen. El train completo tiene 2000 imágenes y la validación 1000. Por derechos y tamaño, el dataset no se incluye en este repo.
+Embeddings de EfficientNet-B3 precalculados para imágenes de perros y gatos, provistos por la cátedra: 1536 dimensiones por imagen. El train tiene 2000 imágenes y la validación 1000. Están incluidos en `cats_and_dogs/` para que el notebook corra sin pasos extra.
 
 ## Reentrega
 
